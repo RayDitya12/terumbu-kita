@@ -228,18 +228,20 @@ class _ActionCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final showSelected = selected && !done;
+    // R-05 (spec §14): tiga keadaan dibedakan lewat border dan badge teks,
+    // bukan lewat ikon centang yang bertabrakan dengan tombol simpan.
     return Card(
       elevation: showSelected ? 4 : 1,
       color: done
           ? theme.colorScheme.secondaryContainer
-          : showSelected
-          ? theme.colorScheme.surface
-          : theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
+          : theme.colorScheme.surface,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(18),
         side: showSelected
             ? BorderSide(color: AppTheme.coralText(theme.brightness), width: 3)
-            : BorderSide.none,
+            : done
+            ? const BorderSide(color: AppColors.teal, width: 1)
+            : BorderSide(color: theme.colorScheme.outlineVariant, width: 1),
       ),
       child: InkWell(
         key: Key('action-${type.id}'),
@@ -262,7 +264,7 @@ class _ActionCard extends StatelessWidget {
                   ),
                 ),
               Icon(
-                done ? Icons.check_circle : icon,
+                icon,
                 color: done
                     ? AppColors.teal
                     : selected
