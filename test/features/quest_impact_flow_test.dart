@@ -1,3 +1,4 @@
+import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -90,6 +91,38 @@ void main() {
     expect(find.text(AppStrings.impactWeekLabel), findsOneWidget);
     expect(find.text(AppStrings.impactNoData), findsNothing);
   });
+
+  testWidgets(
+    'grafik dampak: garis bantu, label di atas batang, kartu fakta (R-06)',
+    (tester) async {
+      await pumpTerumbuApp(tester, profile: profile);
+      await logThreeActions(tester);
+
+      await tester.tap(find.text(AppStrings.navImpact));
+      await tester.pumpAndSettle();
+
+      final data = tester.widget<BarChart>(find.byType(BarChart)).data;
+      expect(data.gridData.show, isTrue);
+      expect(data.gridData.drawVerticalLine, isFalse);
+      expect(data.titlesData.leftTitles.sideTitles.showTitles, isTrue);
+      // Offset positif = label duduk di atas ujung batang, bukan menimpanya.
+      var visibleLabels = 0;
+      for (final group in data.barGroups) {
+        for (final rod in group.barRods) {
+          if (rod.label.show) {
+            visibleLabels++;
+            expect(rod.label.offset.dy, greaterThan(0));
+          }
+        }
+      }
+      expect(visibleLabels, greaterThan(0));
+
+      // Ruang bawah diisi kartu fakta dari fixture (spec §7.4).
+      expect(find.text(AppStrings.impactFactTitle), findsOneWidget);
+      expect(find.text('Fakta A'), findsOneWidget);
+      expect(find.textContaining('Sumber: sumber'), findsOneWidget);
+    },
+  );
 
   testWidgets('layar dampak kosong memberi pesan memotivasi', (tester) async {
     await pumpTerumbuApp(tester, profile: profile);
