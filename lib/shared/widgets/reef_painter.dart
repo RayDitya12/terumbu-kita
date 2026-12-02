@@ -359,21 +359,32 @@ class ReefPainter extends CustomPainter {
   }
 
   void _drawLightRays(Canvas canvas, Size size, ReefVisualState s) {
+    // R-21: trapesium tunggal bertepi keras diganti tiga lapis alpha
+    // (gradien berundak) supaya tepi melembut seperti cahaya dasar laut.
+    // Lebih murah daripada blur fullscreen dan tetap hanya mode Penuh
+    // (VisualConfig.raysFor). Gerak sway & pulsasi diperlambat.
+    const layers = [
+      [7.0, 46.0, 0.35],
+      [4.5, 30.0, 0.65],
+      [2.5, 17.0, 1.0],
+    ];
     for (var i = 0; i < 3; i++) {
-      final sway = math.sin(s.time * 0.11 + i * 2.4) * size.width * 0.03;
+      final sway = math.sin(s.time * 0.045 + i * 2.4) * size.width * 0.03;
       final top = size.width * (0.22 + 0.28 * i) + sway;
-      final bottom = top + size.width * 0.09 * (i.isEven ? 1 : -1);
-      _path
-        ..reset()
-        ..moveTo(top - 7, 0)
-        ..lineTo(top + 7, 0)
-        ..lineTo(bottom + 46, size.height)
-        ..lineTo(bottom - 46, size.height)
-        ..close();
-      _fill.color = Colors.white.withValues(
-        alpha: (0.05 + 0.025 * math.sin(s.time * 0.17 + i * 1.9)) * _vitality,
-      );
-      canvas.drawPath(_path, _fill);
+      final bottom = top + size.width * 0.07 * (i.isEven ? 1 : -1);
+      final pulse =
+          (0.05 + 0.025 * math.sin(s.time * 0.07 + i * 1.9)) * _vitality;
+      for (final layer in layers) {
+        _path
+          ..reset()
+          ..moveTo(top - layer[0], 0)
+          ..lineTo(top + layer[0], 0)
+          ..lineTo(bottom + layer[1], size.height)
+          ..lineTo(bottom - layer[1], size.height)
+          ..close();
+        _fill.color = Colors.white.withValues(alpha: pulse * layer[2] * 0.55);
+        canvas.drawPath(_path, _fill);
+      }
     }
   }
 
