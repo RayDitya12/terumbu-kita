@@ -262,5 +262,8 @@ abstract final class AppStrings {
   static const octalysisTitle = 'Tentang Desain Octalysis';
   static const octalysisIntro =
       'Delapan motivasi dasar (Core Drives) yang dipakai aplikasi ini, '
-      'skala 0-10 sesuai target desain tim.';
+      'skala 0-10: target desain tim dibandingkan dengan penilaian '
+      'capaian saat ini.';
+  static const octalysisLegendTarget = 'Target desain';
+  static const octalysisLegendAchieved = 'Penilaian tim';
 }

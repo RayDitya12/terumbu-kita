@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:terumbu_kita/core/constants/app_strings.dart';
@@ -75,6 +76,23 @@ void main() {
 
     expect(find.text(AppStrings.octalysisIntro), findsOneWidget);
     expect(find.textContaining('White Hat'), findsOneWidget);
+
+    // R-07: dua seri (target §4.2 + penilaian tim) dengan legenda.
+    final radar = tester.widget<RadarChart>(find.byType(RadarChart));
+    final sets = radar.data.dataSets;
+    expect(sets, hasLength(2));
+    expect(sets.first.dataEntries.map((e) => e.value).toList(), <double>[
+      8,
+      8,
+      6,
+      8,
+      7,
+      4,
+      5,
+      5,
+    ]);
+    expect(find.text(AppStrings.octalysisLegendTarget), findsOneWidget);
+    expect(find.text(AppStrings.octalysisLegendAchieved), findsOneWidget);
   });
 
   testWidgets('banner event musiman tampil di layar Misi', (tester) async {
