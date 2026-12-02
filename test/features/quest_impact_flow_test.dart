@@ -6,6 +6,7 @@ import 'package:terumbu_kita/core/constants/app_strings.dart';
 import 'package:terumbu_kita/core/providers.dart';
 import 'package:terumbu_kita/core/constants/game_rules.dart';
 import 'package:terumbu_kita/core/utils/game_logic.dart';
+import 'package:terumbu_kita/data/models/action_log.dart';
 import 'package:terumbu_kita/data/models/user_profile.dart';
 
 import '../helpers.dart';
@@ -76,6 +77,38 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('(3/12)'), findsOneWidget);
     expect(find.textContaining('12 aksi minggu ini'), findsOneWidget);
+
+    // R-14: bar progres mingguan seperti XP bar Home.
+    final bar = tester.widget<LinearProgressIndicator>(
+      find.byKey(const Key('weekly-progress')),
+    );
+    expect(bar.value, closeTo(3 / 12, 0.001));
+  });
+
+  testWidgets('bar mingguan penuh saat target 12 aksi tercapai (R-14)', (
+    tester,
+  ) async {
+    final now = DateTime.now();
+    final logs = [
+      for (var i = 0; i < 12; i++)
+        ActionLog(
+          id: 'week-$i',
+          actionType: 'tumbler',
+          timestamp: now,
+          xpGained: 10,
+          plasticGrams: 10,
+        ),
+    ];
+    await pumpTerumbuApp(tester, profile: profile, actionLogs: logs);
+
+    await tester.tap(find.text(AppStrings.navQuest));
+    await tester.pumpAndSettle();
+
+    expect(find.text(AppStrings.questWeeklyDone), findsOneWidget);
+    final bar = tester.widget<LinearProgressIndicator>(
+      find.byKey(const Key('weekly-progress')),
+    );
+    expect(bar.value, 1.0);
   });
 
   testWidgets('layar dampak menampilkan total dan grafik', (tester) async {
