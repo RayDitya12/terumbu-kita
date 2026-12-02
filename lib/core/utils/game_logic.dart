@@ -119,6 +119,17 @@ XpOutcome applyXp(Progress progress, int amount) {
   );
 }
 
+/// XP total lintas level: seluruh ambang level yang sudah dilewati + xp
+/// saat ini. [Progress.xp] sendiri hanya sisa di dalam level (angka yang
+/// dipakai bar Home), jadi tidak cocok untuk membandingkan pengguna.
+int totalXp(Progress progress) {
+  var total = progress.xp;
+  for (var level = 1; level < progress.level; level++) {
+    total += GameRules.xpNeededForLevel(level);
+  }
+  return total;
+}
+
 /// Dua varian Daily Quest yang berotasi tiap hari (spec.md §7.2 Unit A).
 enum DailyQuestKind { count, variety }
 
