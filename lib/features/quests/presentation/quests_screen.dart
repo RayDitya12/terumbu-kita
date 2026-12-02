@@ -28,13 +28,13 @@ class _QuestsScreenState extends ConsumerState<QuestsScreen> {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final today = ref.read(clockProvider).today;
-      ref.read(questsProvider.notifier).ensureDailyQuest(today);
+      ref.read(gameOrchestratorProvider).syncQuests(today);
     });
   }
 
   Future<void> _openChest() async {
     final today = ref.read(clockProvider).today;
-    final reward = await ref.read(questsProvider.notifier).openChest(today);
+    final reward = await ref.read(gameOrchestratorProvider).openChest(today);
     if (!mounted || reward == null) return;
     await showDialog<void>(
       context: context,

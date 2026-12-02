@@ -205,17 +205,17 @@ class ProgressNotifier extends Notifier<Progress> {
       await badges.addBadge(id);
     }
 
-    // CD2 + CD7: aksi memajukan Daily Quest; hadiah XP diberikan saat selesai.
-    await ref.read(questsProvider.notifier).refreshDailyQuest(today);
+    // R-09 (spec §14.2): sinkronisasi quest harian dipindah ke
+    // GameOrchestrator — Notifier tidak lagi mengubah Notifier lain.
     return outcome;
   }
 
   /// Membatalkan aksi terakhir hari ini (spec.md §7.2 Unit A): memulihkan
-  /// snapshot progres, menghapus log, menarik badge, dan menyegarkan quest.
+  /// snapshot progres, menghapus log, dan menarik badge. Penyegaran quest
+  /// dilakukan GameOrchestrator setelah panggilan ini (R-09).
   Future<bool> cancelLastAction() async {
     if (!canCancelLastAction) return false;
     final snapshot = _snapshot!;
-    final today = ref.read(clockProvider).today;
     await save(snapshot.progress);
     await ref.read(actionLogsProvider.notifier).remove(snapshot.logId);
     final badges = ref.read(collectionProvider.notifier);
@@ -224,7 +224,6 @@ class ProgressNotifier extends Notifier<Progress> {
     }
     _snapshot = null;
     await _repository.clearActionSnapshot();
-    await ref.read(questsProvider.notifier).refreshDailyQuest(today);
     return true;
   }
 
@@ -414,8 +413,9 @@ class QuestsNotifier extends Notifier<List<Quest>> {
   }
 
   /// Pastikan quest harian hari [day] ada, lalu sinkronkan progresnya
-  /// dengan log hari ini; memberi hadiah XP saat quest baru selesai
-  /// (Win-State #4). Mengembalikan quest yang baru selesai, atau null.
+  /// dengan log hari ini. Mengembalikan quest yang baru selesai (Win-State
+  /// #4), tetapi tidak membayar hadiahnya — pembayaran dilakukan pemanggil
+  /// lewat GameOrchestrator (R-09, spec §14.2).
   Future<Quest?> refreshDailyQuest(DateTime day) async {
     final base = dailyQuestFor(day);
     final existing = _findDaily(day);
@@ -424,20 +424,13 @@ class QuestsNotifier extends Notifier<List<Quest>> {
     final nowCompleted = !updated.completed && progress >= base.targetCount;
     final quest = nowCompleted ? updated.copyWith(completed: true) : updated;
     state = [...state.where((q) => q.id != quest.id), quest];
-    if (nowCompleted) {
-      await ref.read(progressProvider.notifier).addBonusXp(quest.rewardXp);
-    }
     await _repository.saveQuests(state);
     return nowCompleted ? quest : null;
   }
 
-  /// Panggilan ringan untuk memastikan quest hari [day] sudah dibuat
-  /// (dipakai layar saat dibuka).
-  Future<void> ensureDailyQuest(DateTime day) async {
-    await refreshDailyQuest(day);
-  }
-
-  /// Membuka Mystery Chest hari [today]; null jika belum berhak.
+  /// Membuka Mystery Chest hari [today]; null jika belum berhak. Hanya
+  /// menandai chest terbuka — penerapan hadiah dilakukan GameOrchestrator
+  /// (R-09, spec §14.2).
   Future<ChestReward?> openChest(DateTime today, {math.Random? rng}) async {
     final quest = _findDaily(today);
     final settings = ref.read(settingsProvider);
@@ -452,13 +445,64 @@ class QuestsNotifier extends Notifier<List<Quest>> {
     await ref
         .read(settingsProvider.notifier)
         .update(settings.copyWith(lastChestDate: Clock.dateOnly(today)));
+    return reward;
+  }
+}
+
+final questsProvider = NotifierProvider<QuestsNotifier, List<Quest>>(
+  () => throw UnimplementedError('di-override di main()'),
+);
+
+/// Controller orkestrasi satu arah (R-09, spec.md §14.2): alur yang menyentuh
+/// beberapa Notifier (catat aksi, hadiah quest, hadiah chest) hidup di sini,
+/// supaya tidak ada Notifier yang memanggil Notifier lain untuk mengubah
+/// state. Notifier tetap milik domainnya masing-masing.
+class GameOrchestrator {
+  GameOrchestrator(this._ref);
+
+  final Ref _ref;
+
+  /// Alur lengkap "catat aksi" (CD2 + CD7): log + progres, sinkron quest,
+  /// bayar hadiah quest bila baru selesai.
+  Future<ActionOutcome?> recordAction(ActionType type) async {
+    final outcome = await _ref.read(progressProvider.notifier).logAction(type);
+    if (outcome == null) return null;
+    await syncQuests(_ref.read(clockProvider).today);
+    return outcome;
+  }
+
+  /// Alur "batalkan aksi": pulihkan progres, lalu segarkan quest.
+  Future<bool> cancelLastAction() async {
+    final today = _ref.read(clockProvider).today;
+    final done = await _ref.read(progressProvider.notifier).cancelLastAction();
+    if (done) await syncQuests(today);
+    return done;
+  }
+
+  /// Sinkronkan quest harian [today] dan bayar XP bila quest baru selesai
+  /// (Win-State #4).
+  Future<void> syncQuests(DateTime today) async {
+    final completed = await _ref
+        .read(questsProvider.notifier)
+        .refreshDailyQuest(today);
+    if (completed != null) {
+      await _ref.read(progressProvider.notifier).addBonusXp(completed.rewardXp);
+    }
+  }
+
+  /// Buka Mystery Chest lalu terapkan hadiahnya ke provider terkait.
+  Future<ChestReward?> openChest(DateTime today, {math.Random? rng}) async {
+    final reward = await _ref
+        .read(questsProvider.notifier)
+        .openChest(today, rng: rng);
+    if (reward == null) return null;
     switch (reward.type) {
       case ChestRewardType.xp:
-        await ref.read(progressProvider.notifier).addBonusXp(reward.value);
+        await _ref.read(progressProvider.notifier).addBonusXp(reward.value);
       case ChestRewardType.freeze:
-        await ref.read(progressProvider.notifier).addFreeze(reward.value);
+        await _ref.read(progressProvider.notifier).addFreeze(reward.value);
       case ChestRewardType.decoration:
-        await ref
+        await _ref
             .read(collectionProvider.notifier)
             .addDecoration('deco_${reward.value}');
       case ChestRewardType.fact:
@@ -468,8 +512,8 @@ class QuestsNotifier extends Notifier<List<Quest>> {
   }
 }
 
-final questsProvider = NotifierProvider<QuestsNotifier, List<Quest>>(
-  () => throw UnimplementedError('di-override di main()'),
+final gameOrchestratorProvider = Provider<GameOrchestrator>(
+  (ref) => GameOrchestrator(ref),
 );
 
 /// Loader data mock (spec.md §7.4). Tes mengganti provider ini dengan

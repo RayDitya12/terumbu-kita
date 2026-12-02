@@ -54,7 +54,7 @@ class _LogActionScreenState extends ConsumerState<LogActionScreen> {
     final type = _selected;
     if (type == null || _saving) return;
     setState(() => _saving = true);
-    final outcome = await ref.read(progressProvider.notifier).logAction(type);
+    final outcome = await ref.read(gameOrchestratorProvider).recordAction(type);
     if (!mounted) return;
     setState(() => _saving = false);
     if (outcome == null) {
@@ -76,7 +76,7 @@ class _LogActionScreenState extends ConsumerState<LogActionScreen> {
   }
 
   Future<void> _cancelLast() async {
-    final done = await ref.read(progressProvider.notifier).cancelLastAction();
+    final done = await ref.read(gameOrchestratorProvider).cancelLastAction();
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(

@@ -23,11 +23,13 @@ void main() {
   /// Catat 3 jenis berbeda (aturan Unit A: 1×/jenis/hari) lewat notifier;
   /// satu siklus UI penuh untuk membuktikan layar tetap berfungsi.
   Future<void> logThreeActions(WidgetTester tester) async {
-    final notifier = ProviderScope.containerOf(
+    // Alur UI sekarang lewat orkestrator (R-09): recordAction = log +
+    // sinkron quest + bayar hadiah.
+    final orchestrator = ProviderScope.containerOf(
       tester.element(find.byType(Navigator).first),
-    ).read(progressProvider.notifier);
-    await notifier.logAction(ActionType.tumbler);
-    await notifier.logAction(ActionType.tote);
+    ).read(gameOrchestratorProvider);
+    await orchestrator.recordAction(ActionType.tumbler);
+    await orchestrator.recordAction(ActionType.tote);
     await tester.pumpAndSettle();
 
     await tester.tap(find.text(AppStrings.homeLogAction));
