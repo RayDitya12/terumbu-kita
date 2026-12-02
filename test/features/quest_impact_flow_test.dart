@@ -168,6 +168,20 @@ void main() {
     expect(find.text(AppStrings.impactNoDataHint), findsOneWidget);
   });
 
+  testWidgets('chest terkunci menampilkan ikon kunci dan hint (R-17)', (
+    tester,
+  ) async {
+    await pumpTerumbuApp(tester, profile: profile);
+
+    await tester.tap(find.text(AppStrings.navQuest));
+    await tester.pumpAndSettle();
+
+    // Belum ada aksi → quest harian belum selesai → chest terkunci.
+    expect(find.byIcon(Icons.lock), findsOneWidget);
+    expect(find.text(AppStrings.chestLockedHint), findsOneWidget);
+    expect(find.text(AppStrings.chestOpen), findsNothing);
+  });
+
   testWidgets('kartu quest memakai judul rotasi harian (spec §7.2 Unit A)', (
     tester,
   ) async {
