@@ -107,6 +107,43 @@ void main() {
     expect(find.text(AppStrings.chestRewardTitle), findsNothing);
   });
 
+  testWidgets('animasi chest 3 detik dapat dilewati dengan tap', (
+    tester,
+  ) async {
+    await pumpTerumbuApp(tester, profile: profile);
+    await logThreeActions(tester);
+    await tester.tap(find.text(AppStrings.navQuest));
+    await tester.pumpAndSettle();
+
+    // Helper mematikan animasi agar settle; nyalakan lagi supaya durasi
+    // 3 detik berlaku dan fase tengah bisa diuji.
+    tester.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures();
+    await tester.tap(find.text(AppStrings.chestOpen));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    final dialog = find.byType(Dialog);
+    expect(dialog, findsOneWidget);
+    expect(find.text(AppStrings.chestTapToSkip), findsOneWidget);
+    expect(find.byKey(const Key('chest-reveal-confirm')), findsNothing);
+
+    // Tap dialog → animasi melompat ke frame akhir.
+    await tester.tap(
+      find.descendant(of: dialog, matching: find.byIcon(Icons.card_giftcard)),
+    );
+    await tester.pump();
+    expect(find.text(AppStrings.chestTapToSkip), findsNothing);
+    expect(find.text(AppStrings.chestRewardTitle), findsOneWidget);
+    expect(find.byKey(const Key('chest-reveal-confirm')), findsOneWidget);
+
+    // Tap lagi (lewat tombol Simpan) → dialog tertutup.
+    await tester.tap(find.byKey(const Key('chest-reveal-confirm')));
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.byType(Dialog), findsNothing);
+  });
+
   testWidgets('target mingguan menampilkan hitungan terhadap 12 aksi', (
     tester,
   ) async {
