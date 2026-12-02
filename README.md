@@ -103,7 +103,7 @@ lalu aktifkan PerfOverlay untuk membandingkan mode Penuh dan Hemat.
 
 ```bash
 flutter test      # unit + widget test (mekanik game, penyimpanan, mode grafis)
-flutter analyze   # nol error
+flutter analyze   # harus bersih: nol issue (gerbang yang sama dengan CI)
 ```
 
 Test mencakup aturan XP/streak/health, persistensi pengaturan kualitas, dan
