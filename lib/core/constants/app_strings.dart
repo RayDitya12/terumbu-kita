@@ -155,6 +155,20 @@ abstract final class AppStrings {
       'Streak freeze! Satu hari terlewat tidak akan memutus streak.';
   static const chestRewardDecoration = 'Dekorasi terumbu baru tersimpan.';
   static const chestRewardFact = 'Fakta laut baru untukmu:';
+  static const chestRewardAccessoryBase =
+      'Aksesoris baru untuk hewan temanimu: ';
+  static const chestRewardAccessoryColor =
+      'Warna baru untuk aksesoris yang sudah terbuka: ';
+  static const chestRatesTitle = 'Peluang isi Mystery Chest';
+  static const chestRatesNote =
+      'Hadiah aksesoris hanya keluar bila masih ada yang belum terkumpul; '
+      'saat penuh, slot-nya jatuh ke spin warna atau bonus 25 XP.';
+  static const chestRateXp = 'Bonus XP 10';
+  static const chestRateFreeze = 'Streak Freeze';
+  static const chestRateDecoration = 'Dekorasi terumbu';
+  static const chestRateFact = 'Fakta laut';
+  static const chestRateAccessoryBase = 'Aksesoris baru (base + warna)';
+  static const chestRateAccessoryColor = 'Warna aksesoris baru';
 
   // Layar Dampak (spec.md §6.1 layar 7).
   static const impactTitle = 'Dampak Nyata Aksimu';
