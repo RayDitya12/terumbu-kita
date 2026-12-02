@@ -113,6 +113,51 @@ void main() {
     expect(submit.onPressed, isNull);
   });
 
+  testWidgets('tiga keadaan kartu aksi dibedakan tanpa ikon centang (R-05)', (
+    tester,
+  ) async {
+    final now = DateTime.now();
+    await pumpTerumbuApp(
+      tester,
+      profile: rani(),
+      actionLogs: [seed('tumbler', now, 0)],
+    );
+
+    await tester.tap(find.text(AppStrings.homeLogAction));
+    await tester.pumpAndSettle();
+
+    Card cardFor(String typeId) => tester.widget<Card>(
+      find.ancestor(
+        of: find.byKey(Key('action-$typeId')),
+        matching: find.byType(Card),
+      ),
+    );
+    double borderWidth(String typeId) {
+      final shape = cardFor(typeId).shape;
+      expect(shape, isA<RoundedRectangleBorder>());
+      return (shape! as RoundedRectangleBorder).side.width;
+    }
+
+    // Selesai hari ini: badge teks, ikon aksi asli (bukan centang), border tipis.
+    expect(find.text(AppStrings.logActionDoneToday), findsOneWidget);
+    expect(find.byIcon(Icons.check_circle), findsNothing);
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('action-tumbler')),
+        matching: find.byIcon(Icons.local_drink_outlined),
+      ),
+      findsOneWidget,
+    );
+    expect(borderWidth('tumbler'), 1);
+
+    // Tersedia: border tipis; terpilih: highlight border tebal.
+    expect(borderWidth('tote'), 1);
+    await tester.tap(find.byKey(const Key('action-tote')));
+    await tester.pump();
+    expect(borderWidth('tote'), 3);
+    expect(borderWidth('no_straw'), 1);
+  });
+
   testWidgets('Hari Sempurna: jenis ke-6 memberi bonus +10 XP', (tester) async {
     final now = DateTime.now();
     final five = [
