@@ -169,6 +169,8 @@ abstract final class AppStrings {
   static const chestRateFact = 'Fakta laut';
   static const chestRateAccessoryBase = 'Aksesoris baru (base + warna)';
   static const chestRateAccessoryColor = 'Warna aksesoris baru';
+  static const companionFromStreak = 'streak';
+  static const companionFromChest = 'Mystery Chest';
 
   // Layar Dampak (spec.md §6.1 layar 7).
   static const impactTitle = 'Dampak Nyata Aksimu';

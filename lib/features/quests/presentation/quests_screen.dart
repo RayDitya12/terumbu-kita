@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -39,16 +41,8 @@ class _QuestsScreenState extends ConsumerState<QuestsScreen> {
     if (!mounted || reward == null) return;
     await showDialog<void>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text(AppStrings.chestRewardTitle),
-        content: Text(_rewardText(reward)),
-        actions: [
-          FilledButton(
-            onPressed: () => Navigator.of(dialogContext).pop(),
-            child: const Text('Simpan'),
-          ),
-        ],
-      ),
+      barrierDismissible: false,
+      builder: (_) => _ChestRevealDialog(rewardText: _rewardText(reward)),
     );
   }
 
@@ -234,6 +228,131 @@ class _QuestsScreenState extends ConsumerState<QuestsScreen> {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Animasi pembukaan chest: kotak bergoyang, meletup, lalu hadiahnya
+/// muncul (CD7: kejutan terasa bernilai, bukan dialog instan).
+class _ChestRevealDialog extends StatefulWidget {
+  const _ChestRevealDialog({required this.rewardText});
+
+  final String rewardText;
+
+  @override
+  State<_ChestRevealDialog> createState() => _ChestRevealDialogState();
+}
+
+class _ChestRevealDialogState extends State<_ChestRevealDialog>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1400),
+  )..forward();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  static double _easeOut(double t) => 1 - math.pow(1 - t, 3).toDouble();
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final coral = AppTheme.coralText(theme.brightness);
+    return AnimatedBuilder(
+      animation: _controller,
+      builder: (context, _) {
+        final t = _controller.value;
+        final shaking = t < 0.5;
+        final angle = shaking ? math.sin(t * 46) * 0.14 : 0.0;
+        final pop = shaking
+            ? 1.0
+            : 1 + 0.5 * _easeOut(((t - 0.5) / 0.2).clamp(0.0, 1.0));
+        final boxFading = t > 0.7;
+        final boxOpacity = boxFading
+            ? (1 - (t - 0.7) / 0.15).clamp(0.0, 1.0)
+            : 1.0;
+        final reveal = _easeOut(((t - 0.55) / 0.4).clamp(0.0, 1.0));
+        return Dialog(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(24, 28, 24, 20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                SizedBox(
+                  height: 130,
+                  width: double.infinity,
+                  child: Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      // Letupan cahaya saat kotak terbuka.
+                      Opacity(
+                        opacity: t < 0.5 ? 0 : (reveal * 0.9).clamp(0.0, 1.0),
+                        child: Container(
+                          width: 120 * (0.6 + reveal),
+                          height: 120 * (0.6 + reveal),
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            gradient: RadialGradient(
+                              colors: [
+                                coral.withValues(alpha: 0.55),
+                                coral.withValues(alpha: 0.0),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                      Opacity(
+                        opacity: boxOpacity,
+                        child: Transform.rotate(
+                          angle: angle,
+                          child: Transform.scale(
+                            scale: shaking ? 1.0 : pop * boxOpacity,
+                            child: Icon(
+                              Icons.card_giftcard,
+                              size: 72,
+                              color: coral,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Opacity(
+                  opacity: reveal,
+                  child: Column(
+                    children: [
+                      Text(
+                        AppStrings.chestRewardTitle,
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        widget.rewardText,
+                        textAlign: TextAlign.center,
+                        style: theme.textTheme.bodyMedium,
+                      ),
+                      const SizedBox(height: 16),
+                      if (reveal > 0.99)
+                        FilledButton(
+                          key: const Key('chest-reveal-confirm'),
+                          onPressed: () => Navigator.of(context).pop(),
+                          child: const Text('Simpan'),
+                        ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 }
