@@ -43,7 +43,10 @@ class OctalysisScreen extends StatelessWidget {
           Text(AppStrings.octalysisIntro, style: theme.textTheme.bodyMedium),
           const SizedBox(height: 16),
           SizedBox(
-            height: 320,
+            // Tinggi > lebar terkecil layar: label CD5 digambar fl_chart
+            // sedikit di bawah kanvas, jadi butuh ruang ekstra + jarak
+            // sebelum legend agar tidak saling menimpa.
+            height: 380,
             child: RadarChart(
               RadarChartData(
                 radarShape: RadarShape.polygon,
@@ -67,11 +70,16 @@ class OctalysisScreen extends StatelessWidget {
                   ),
                 ],
                 getTitle: (index, _) => RadarChartTitle(text: _labels[index]),
+                // Label duduk di dalam kanvas (radius 0.8 * 1.15 = 0.92)
+                // supaya CD7/CD3 tidak terpotong tepi layar; jarak ke legend
+                // di atas tetap aman.
+                titlePositionPercentageOffset: 0.15,
                 titleTextStyle: theme.textTheme.labelSmall!,
                 tickCount: 4,
               ),
             ),
           ),
+          const SizedBox(height: 24),
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
