@@ -226,4 +226,56 @@ void main() {
     final collection = await repository.loadCollection();
     expect(collection.badges, isNot(contains('penyelam_baru')));
   });
+
+  testWidgets(
+    'hadiah streak: Udang tampil di Win-State, tersimpan, dan ditarik saat batal',
+    (tester) async {
+      final repository = await pumpTerumbuApp(tester, profile: rani());
+
+      await tester.tap(find.text(AppStrings.homeLogAction));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(AppStrings.logActionSubmit));
+      await tester.pumpAndSettle();
+
+      // Streak hari 1 → companion pertama pasti Udang.
+      expect(find.text('Udang bergabung ke terumbu!'), findsOneWidget);
+      await tester.tap(find.text(AppStrings.winActionCta));
+      await tester.pumpAndSettle();
+
+      var collection = await repository.loadCollection();
+      expect(collection.animalsOwned, contains('udang'));
+      expect(collection.accessoriesOwned, isEmpty); // hari 1: tak ada roll.
+
+      // Batalkan → hadiah ikut ditarik.
+      await tester.tap(find.text(AppStrings.homeLogAction));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('cancel-last-action')));
+      await tester.pumpAndSettle();
+
+      collection = await repository.loadCollection();
+      expect(collection.animalsOwned, isNot(contains('udang')));
+    },
+  );
+
+  testWidgets('demo data contoh memberi companion streak penuh', (
+    tester,
+  ) async {
+    final repository = await pumpTerumbuApp(tester, profile: rani());
+
+    await tester.tap(find.text(AppStrings.navProfile));
+    await tester.pumpAndSettle();
+    await tester.dragUntilVisible(
+      find.text(AppStrings.demoSampleData),
+      find.byType(ListView),
+      const Offset(0, -100),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(AppStrings.demoSampleData));
+    await tester.pumpAndSettle();
+
+    // Streak contoh 14 hari: ketiga hewan unlock; seed 42 → aksesori pasti.
+    final collection = await repository.loadCollection();
+    expect(collection.animalsOwned, ['udang', 'nemo', 'bluetang']);
+    expect(collection.accessoriesOwned, isNotEmpty);
+  });
 }

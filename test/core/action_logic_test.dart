@@ -1,7 +1,10 @@
+import 'dart:math' as math;
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:terumbu_kita/core/constants/game_rules.dart';
 import 'package:terumbu_kita/core/utils/game_logic.dart';
 import 'package:terumbu_kita/data/models/action_log.dart';
+import 'package:terumbu_kita/data/models/collection.dart';
 import 'package:terumbu_kita/data/models/progress.dart';
 
 void main() {
@@ -330,4 +333,67 @@ void main() {
       expect(rebuilt.xp, 10);
     });
   });
+
+  group('streakGrant pada applyAction (hewan pendamping streak)', () {
+    test('tanpa rng disuntik (jalur replay log): tidak ada grant', () {
+      final outcome = applyAction(
+        progress: const Progress(),
+        type: ActionType.tumbler,
+        today: day(0),
+        typesCompletedToday: 1,
+      );
+      expect(outcome.streakGrant.isEmpty, isTrue);
+    });
+
+    test('hari streak 1: Udang unlocked, tanpa roll aksesoris', () {
+      final outcome = applyAction(
+        progress: const Progress(),
+        type: ActionType.tumbler,
+        today: day(0),
+        typesCompletedToday: 1,
+        rewardRng: _ZeroRandom(), // nextDouble 0 < 0 = false, hari < 4.
+      );
+      expect(outcome.streakGrant.animalId, 'udang');
+      expect(outcome.streakGrant.accessoryKey, isNull);
+    });
+
+    test('hari streak naik → roll; hari sama (streak tetap) → tanpa roll', () {
+      final base = Progress(streak: 3, lastActionDate: day(0));
+      final naik = applyAction(
+        progress: base,
+        type: ActionType.tumbler,
+        today: day(1),
+        typesCompletedToday: 1,
+        collection: const Collection(animalsOwned: ['udang', 'nemo']),
+        rewardRng: _ZeroRandom(),
+      );
+      // Peluang hari 4 = 0.45 > 0 → pasti drop, hewan paling sedikit: udang.
+      expect(naik.streakGrant.accessoryKey, 'udang:0:kuning');
+
+      final hariSama = applyAction(
+        progress: base,
+        type: ActionType.noStraw,
+        today: day(0),
+        typesCompletedToday: 2,
+        collection: const Collection(animalsOwned: ['udang', 'nemo']),
+        rewardRng: _ZeroRandom(),
+      );
+      expect(hariSama.streakGrant.isEmpty, isTrue);
+    });
+  });
+}
+
+/// Random deterministik: selalu 0 (peluang selalu kena, indeks 0).
+class _ZeroRandom implements math.Random {
+  @override
+  double nextDouble() => 0;
+
+  @override
+  int nextInt(int max) => 0;
+
+  @override
+  bool nextBool() => true;
+
+  @override
+  noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }

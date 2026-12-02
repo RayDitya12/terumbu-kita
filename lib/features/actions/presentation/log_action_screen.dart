@@ -383,5 +383,6 @@ class _WinStateSheet extends StatelessWidget {
     if (outcome.stageUp != null)
       'Terumbu naik tahap: ${AppStrings.reefStageNames[outcome.stageUp!.name]}',
     if (outcome.firstAction) AppStrings.winActionBadgeNewDiver,
+    ...outcome.streakGrant.labels,
   ];
 }
