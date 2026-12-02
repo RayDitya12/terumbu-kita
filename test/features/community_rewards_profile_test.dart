@@ -154,8 +154,43 @@ void main() {
     expect(find.text('Offset waktu saat ini: 7 hari'), findsOneWidget);
   });
 
-  testWidgets('demo mode reset data mengembalikan ke splash', (tester) async {
-    await pumpTerumbuApp(
+  testWidgets(
+    'demo mode reset data mengembalikan ke splash setelah konfirmasi',
+    (tester) async {
+      await pumpTerumbuApp(
+        tester,
+        profile: profile,
+        progress: const Progress(totalActions: 12),
+        settings: const AppSettings(simulatedDateOffsetDays: 3),
+      );
+
+      await tester.tap(find.text(AppStrings.navProfile));
+      await tester.pumpAndSettle();
+      await tester.dragUntilVisible(
+        find.text(AppStrings.demoReset),
+        find.byType(ListView),
+        const Offset(0, -100),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(AppStrings.demoReset));
+      await tester.pumpAndSettle();
+
+      // Dialog menyebut akibatnya, termasuk offset Demo Mode (R-02).
+      expect(find.text(AppStrings.demoResetConfirmTitle), findsOneWidget);
+      expect(
+        find.textContaining('Offset Demo Mode ikut hilang'),
+        findsOneWidget,
+      );
+
+      await tester.tap(find.text(AppStrings.demoResetConfirmYes));
+      await tester.pumpAndSettle();
+
+      expect(find.text(AppStrings.splashCta), findsOneWidget);
+    },
+  );
+
+  testWidgets('reset tidak berjalan tanpa konfirmasi (R-02)', (tester) async {
+    final repository = await pumpTerumbuApp(
       tester,
       profile: profile,
       progress: const Progress(totalActions: 12),
@@ -173,7 +208,17 @@ void main() {
     await tester.tap(find.text(AppStrings.demoReset));
     await tester.pumpAndSettle();
 
-    expect(find.text(AppStrings.splashCta), findsOneWidget);
+    // Batal: tetap di Profil, offset Demo Mode masih tampil, tidak ada reset.
+    await tester.tap(find.text(AppStrings.demoResetConfirmNo));
+    await tester.pumpAndSettle();
+    expect(find.text(AppStrings.splashCta), findsNothing);
+    expect(find.text(AppStrings.profileScreenTitle), findsOneWidget);
+    expect(find.text('Offset waktu saat ini: 3 hari'), findsOneWidget);
+
+    // Reset tidak dipanggil: repository tetap kosong seperti saat boot.
+    final progress = await repository.loadProgress();
+    expect(progress.totalActions, 0);
+    expect(await repository.loadProfile(), isNull);
   });
 
   testWidgets('demo mode isi data contoh menghasilkan riwayat 2 minggu', (

@@ -226,6 +226,13 @@ abstract final class AppStrings {
   static const demoBack7 = 'Mundur 7 hari';
   static const demoSampleData = 'Isi data contoh 2 minggu';
   static const demoReset = 'Reset semua data';
+  static const demoResetConfirmTitle = 'Reset semua data?';
+  static const demoResetConfirmBody =
+      'Progres, log aksi, badge, quest, koleksi, dan profil akan dihapus '
+      'permanen. Offset Demo Mode ikut hilang dan tanggal kembali ke hari '
+      'asli. Tindakan ini tidak bisa dibatalkan.';
+  static const demoResetConfirmYes = 'Ya, reset semua';
+  static const demoResetConfirmNo = 'Batal';
   static const demoOffsetLabel = 'Offset waktu saat ini: ';
   static const demoOffsetDays = ' hari';
 
