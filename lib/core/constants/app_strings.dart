@@ -160,6 +160,7 @@ abstract final class AppStrings {
   static const chestRewardAccessoryColor =
       'Warna baru untuk aksesoris yang sudah terbuka: ';
   static const chestRatesTitle = 'Peluang isi Mystery Chest';
+  static const chestTapToSkip = 'Ketuk untuk lewati animasi';
   static const chestRatesNote =
       'Hadiah aksesoris hanya keluar bila masih ada yang belum terkumpul; '
       'saat penuh, slot-nya jatuh ke spin warna atau bonus 25 XP.';
