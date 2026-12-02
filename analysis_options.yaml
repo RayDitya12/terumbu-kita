@@ -13,6 +13,12 @@ analyzer:
   exclude:
     - build/**
     - android/**
+  errors:
+    # Flutter 3.50 menandai package:flutter/material.dart deprecated dan
+    # mengarahkan ke package:material_ui. Migrasi butuh menambah dependency
+    # baru yang dilarang spec.md §2.3, jadi info ini diabaikan sampai
+    # keputusan tim.
+    deprecated_member_use: ignore
 
 linter:
   # The lint rules applied to this project can be customized in the

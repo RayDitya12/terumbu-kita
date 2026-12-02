@@ -44,9 +44,9 @@ class CollectionScreen extends ConsumerWidget {
                     rarity: s.rarity,
                     unlocked: totalActions >= s.minActions,
                     hint:
-                        AppStrings.collectionSpeciesHint +
-                        '${s.minActions}' +
-                        AppStrings.collectionSpeciesHintSuffix,
+                        '${AppStrings.collectionSpeciesHint}'
+                        '${s.minActions}'
+                        '${AppStrings.collectionSpeciesHintSuffix}',
                   ),
               ],
             ),

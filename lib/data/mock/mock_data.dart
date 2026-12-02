@@ -149,6 +149,7 @@ class CoralSpecies implements SpeciesThreshold {
 
   /// "umum" | "langka" | "musiman" — musiman melayani CD6.
   final String rarity;
+  @override
   final int minActions;
 }
 
