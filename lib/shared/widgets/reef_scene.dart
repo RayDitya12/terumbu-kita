@@ -77,8 +77,10 @@ class _ReefSceneState extends ConsumerState<ReefScene>
       if (!mounted) return;
       _program = program;
       _visual.mutate(() => _visual.causticsProgram = _effectiveProgram);
-    } catch (_) {
+    } catch (error) {
       // Shader gagal dimuat: painter otomatis memakai fallback pita cahaya.
+      // R-11 (spec §14.2): kegagalan dicatat, tidak ditelan diam-diam.
+      debugPrint('ReefScene: shader gagal dimuat, pakai fallback: $error');
     }
   }
 

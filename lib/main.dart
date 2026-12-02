@@ -6,6 +6,12 @@ import 'app.dart';
 import 'core/providers.dart';
 import 'core/utils/clock.dart';
 import 'core/utils/game_logic.dart';
+import 'data/models/action_log.dart';
+import 'data/models/app_settings.dart';
+import 'data/models/collection.dart';
+import 'data/models/progress.dart';
+import 'data/models/quest.dart';
+import 'data/models/user_profile.dart';
 import 'data/repositories/local_storage_repository.dart';
 
 Future<void> main() async {
@@ -22,13 +28,43 @@ Future<void> main() async {
   );
 
   final repository = await LocalStorageRepository.create();
-  final settings = await repository.loadSettings();
-  final profile = await repository.loadProfile();
-  final progress = await repository.loadProgress();
-  final actionLogs = await repository.loadActionLogs();
-  final collection = await repository.loadCollection();
-  final quests = await repository.loadQuests();
-  final snapshotRaw = await repository.loadActionSnapshot();
+  // R-11 (spec.md §14.2): muat paralel; tiap kunci data punya fallback default
+  // sehingga satu nilai korup tidak menghentikan runApp.
+  Future<(T, bool)> guarded<T>(Future<T> load, T fallback) async {
+    try {
+      return (await load, false);
+    } catch (error, stack) {
+      debugPrint('Boot: data gagal dimuat, pakai default: $error\n$stack');
+      return (fallback, true);
+    }
+  }
+
+  final loaded = await Future.wait([
+    guarded(repository.loadSettings(), const AppSettings()),
+    guarded<UserProfile?>(repository.loadProfile(), null),
+    guarded(repository.loadProgress(), const Progress()),
+    guarded<List<ActionLog>>(repository.loadActionLogs(), const []),
+    guarded(repository.loadCollection(), const Collection()),
+    guarded<List<Quest>>(repository.loadQuests(), const []),
+    guarded<Map<String, dynamic>?>(repository.loadActionSnapshot(), null),
+  ]);
+  var corrupt = 0;
+  T take<T>(int index) {
+    final (value, failed) = loaded[index] as (T, bool);
+    if (failed) corrupt++;
+    return value;
+  }
+
+  final settings = take<AppSettings>(0);
+  final profile = take<UserProfile?>(1);
+  final progress = take<Progress>(2);
+  final actionLogs = take<List<ActionLog>>(3);
+  final collection = take<Collection>(4);
+  final quests = take<List<Quest>>(5);
+  final snapshotRaw = take<Map<String, dynamic>?>(6);
+  if (corrupt > 0) {
+    debugPrint('Boot: $corrupt bagian data memakai nilai default.');
+  }
   final snapshot = snapshotRaw == null
       ? null
       : LastActionSnapshot.fromJson(snapshotRaw);

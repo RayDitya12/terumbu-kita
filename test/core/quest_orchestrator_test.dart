@@ -4,7 +4,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:terumbu_kita/core/constants/game_rules.dart';
 import 'package:terumbu_kita/core/providers.dart';
 import 'package:terumbu_kita/core/utils/clock.dart';
-import 'package:terumbu_kita/core/utils/game_logic.dart';
 import 'package:terumbu_kita/data/models/action_log.dart';
 import 'package:terumbu_kita/data/models/app_settings.dart';
 import 'package:terumbu_kita/data/models/collection.dart';
