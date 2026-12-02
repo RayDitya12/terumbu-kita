@@ -260,3 +260,32 @@ ActionOutcome applyAction({
         : null,
   );
 }
+
+/// R-10 (spec.md §14.2): ActionLog adalah sumber kebenaran. Progres lengkap
+/// (XP, level, streak, totalActions) diturunkan ulang dengan me-replay log
+/// secara kronologis memakai [applyAction] — pola yang sama dengan
+/// _progressFromLogs pada quest. [freezes] dan [reefHealth] tidak lahir dari
+/// log (hadiah chest / decay), jadi dipasok dari state tersimpan.
+Progress progressFromLogs(
+  List<ActionLog> logs, {
+  int freezes = 0,
+  int reefHealth = 100,
+}) {
+  final sorted = [...logs]..sort((a, b) => a.timestamp.compareTo(b.timestamp));
+  var progress = Progress(freezes: freezes, reefHealth: reefHealth);
+  final seenTypeIdsByDay = <DateTime, Set<String>>{};
+  for (final log in sorted) {
+    final type = ActionType.fromId(log.actionType);
+    if (type == null) continue;
+    final day = Clock.dateOnly(log.timestamp);
+    final seen = seenTypeIdsByDay.putIfAbsent(day, () => <String>{});
+    seen.add(type.id);
+    progress = applyAction(
+      progress: progress,
+      type: type,
+      today: day,
+      typesCompletedToday: seen.length,
+    ).progress;
+  }
+  return progress;
+}
