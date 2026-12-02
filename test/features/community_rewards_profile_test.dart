@@ -292,4 +292,59 @@ void main() {
     expect(progress.totalActions, 28);
     expect(progress.streak, greaterThanOrEqualTo(1));
   });
+
+  testWidgets(
+    'happy path Demo Mode utuh: isi → geser waktu → reset (spec §6.2)',
+    (tester) async {
+      final repository = await pumpTerumbuApp(tester, profile: profile);
+
+      // 1. Isi data contoh langsung terlihat di layar Dampak.
+      await tester.tap(find.text(AppStrings.navProfile));
+      await tester.pumpAndSettle();
+      await tester.dragUntilVisible(
+        find.text(AppStrings.demoSampleData),
+        find.byType(ListView),
+        const Offset(0, -100),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(AppStrings.demoSampleData));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text(AppStrings.navImpact));
+      await tester.pumpAndSettle();
+      // 14 hari × (tumbler 30 g + sedotan 1 g) = 434 g.
+      expect(find.text('434 g'), findsOneWidget);
+      expect(find.text(AppStrings.impactNoData), findsNothing);
+
+      // 2. Geser waktu +7 hari: offset tampil dan dapat dibaca pengguna.
+      await tester.tap(find.text(AppStrings.navProfile));
+      await tester.pumpAndSettle();
+      await tester.dragUntilVisible(
+        find.text(AppStrings.demoAdvance7),
+        find.byType(ListView),
+        const Offset(0, -100),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(AppStrings.demoAdvance7));
+      await tester.pumpAndSettle();
+      expect(find.text('Offset waktu saat ini: 7 hari'), findsOneWidget);
+
+      // 3. Reset dengan konfirmasi → kembali ke splash dan penyimpanan kosong.
+      await tester.dragUntilVisible(
+        find.text(AppStrings.demoReset),
+        find.byType(ListView),
+        const Offset(0, -100),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(AppStrings.demoReset));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(AppStrings.demoResetConfirmYes));
+      await tester.pumpAndSettle();
+      expect(find.text(AppStrings.splashCta), findsOneWidget);
+
+      expect(await repository.loadActionLogs(), isEmpty);
+      expect((await repository.loadProgress()).totalActions, 0);
+      expect(await repository.loadProfile(), isNull);
+    },
+  );
 }
