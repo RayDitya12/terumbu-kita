@@ -80,6 +80,9 @@ class _QuestsScreenState extends ConsumerState<QuestsScreen> {
     final chestOpenable =
         daily?.completed == true &&
         (chestToday == null || Clock.dateOnly(chestToday) != today);
+    // R-17: keadaan terkunci ditandai visual (ikon kunci + kartu redup),
+    // bukan hanya teks hint.
+    final chestLocked = daily?.completed != true;
 
     return Scaffold(
       appBar: SeaAppBar(title: AppStrings.questTitle),
@@ -105,15 +108,28 @@ class _QuestsScreenState extends ConsumerState<QuestsScreen> {
                     children: [
                       Icon(
                         Icons.card_giftcard,
-                        color: AppTheme.coralText(theme.brightness),
+                        color: chestLocked
+                            ? theme.colorScheme.onSurfaceVariant
+                            : AppTheme.coralText(theme.brightness),
                       ),
                       const SizedBox(width: 8),
                       Text(
                         'Mystery Chest',
                         style: theme.textTheme.titleMedium?.copyWith(
                           fontWeight: FontWeight.w800,
+                          color: chestLocked
+                              ? theme.colorScheme.onSurfaceVariant
+                              : null,
                         ),
                       ),
+                      if (chestLocked) ...[
+                        const Spacer(),
+                        Icon(
+                          Icons.lock,
+                          size: 18,
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ],
                     ],
                   ),
                   const SizedBox(height: 8),
