@@ -183,8 +183,9 @@ class ReefVisualState extends ChangeNotifier {
   /// Berkas cahaya; hanya hidup pada mode Penuh.
   bool showRays = true;
 
-  /// id hewan pendamping yang dimiliki (or = urutan buka) dan seluruh key
-  /// aksesoris terenkoded; disalin dari Collection oleh ReefScene.
+  /// id hewan pendamping yang dimiliki (or = urutan buka) dan key aksesoris
+  /// yang sedang dipakai ([Collection.equipped]); disalin dari Collection
+  /// oleh ReefScene.
   List<String> companions = const [];
   List<String> accessories = const [];
 
@@ -773,7 +774,7 @@ class ReefPainter extends CustomPainter {
     const crossings = [2, 3, 5];
     for (var i = 0; i < s.companions.length && i < crossings.length; i++) {
       final id = s.companions[i];
-      final owned = s.accessories.where((key) => key.startsWith('$id:'));
+      final worn = s.accessories.where((key) => key.startsWith('$id:'));
       final dir = i.isEven ? 1.0 : -1.0;
       final span = size.width + 120;
       final phase =
@@ -785,7 +786,7 @@ class ReefPainter extends CustomPainter {
       CompanionArt.draw(
         canvas,
         animalId: id,
-        accessoryKeys: owned.toList(),
+        accessoryKeys: worn.toList(),
         center: Offset(x, y),
         size: 30.0 + 5.0 * i,
         wiggle: math.sin(s.time * 2.2 + i * 1.7),

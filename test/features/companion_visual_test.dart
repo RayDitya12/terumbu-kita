@@ -53,7 +53,15 @@ void main() {
     await openCollection(tester);
 
     expect(find.text('Topi Krill (Kuning)'), findsOneWidget);
-    expect(find.text('1 dari 3 aksesoris terkumpul'), findsOneWidget);
+    expect(
+      find.textContaining('1 dari 8 base aksesoris terkumpul'),
+      findsOneWidget,
+    );
+    // Base chest yang belum terbuka ditampilkan terkunci.
+    expect(
+      find.textContaining('Baret Nakhoda · Mystery Chest'),
+      findsOneWidget,
+    );
 
     await tester.tap(find.byKey(const ValueKey('companion-avatar-udang')));
     await tester.pumpAndSettle();
@@ -61,6 +69,40 @@ void main() {
 
     final saved = await repository.loadProfile();
     expect(saved!.selectedCompanion, 'udang');
+  });
+
+  testWidgets('ketuk chip warna memasang/memindahkan equip per slot', (
+    tester,
+  ) async {
+    final repository = await pumpTerumbuApp(
+      tester,
+      profile: rani(),
+      collection: const Collection(
+        animalsOwned: ['udang'],
+        accessoriesOwned: ['udang:0:kuning', 'udang:3:biru'],
+        equipped: ['udang:0:kuning'],
+      ),
+    );
+    await openCollection(tester);
+
+    // Chip base 3 (Baret Nakhoda) dipakai → slot kepala berpindah.
+    final chip = find.byKey(const ValueKey('equip-udang:3:biru'));
+    await tester.ensureVisible(chip);
+    await tester.pumpAndSettle();
+    await tester.tap(chip);
+    await tester.pumpAndSettle();
+    var saved = await repository.loadCollection();
+    expect(saved.equipped, ['udang:3:biru']);
+
+    // Ketuk lagi → lepas.
+    await tester.ensureVisible(chip);
+    await tester.pumpAndSettle();
+    await tester.tap(chip);
+    await tester.pumpAndSettle();
+    saved = await repository.loadCollection();
+    expect(saved.equipped, isEmpty);
+    // Kepemilikan tidak hilang saat melepas.
+    expect(saved.accessoriesOwned, hasLength(2));
   });
 
   testWidgets('avatar hewan tampil di header Profil', (tester) async {
@@ -94,6 +136,7 @@ void main() {
           'nemo:0:pink',
           'bluetang:2:hijau',
         ],
+        equipped: ['udang:1:biru', 'nemo:0:pink', 'bluetang:2:hijau'],
       ),
     );
 

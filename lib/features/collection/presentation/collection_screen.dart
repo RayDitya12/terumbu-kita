@@ -69,6 +69,13 @@ class CollectionScreen extends ConsumerWidget {
                 accessoryKeys: collection.accessoriesOwned
                     .where((key) => key.startsWith('${companion.id}:'))
                     .toList(),
+                equippedKeys: collection.equipped
+                    .where((key) => key.startsWith('${companion.id}:'))
+                    .toList(),
+                onEquip: (key) =>
+                    ref.read(collectionProvider.notifier).equip(key),
+                onUnequip: (key) =>
+                    ref.read(collectionProvider.notifier).unequip(key),
                 isAvatar: profile?.selectedCompanion == companion.id,
                 onMakeAvatar: () {
                   if (profile == null) return;
@@ -116,13 +123,17 @@ class _SectionTitle extends StatelessWidget {
   );
 }
 
-/// Ubin satu hewan pendamping: terkunci, terbuka (dengan aksesoris + warna
-/// hasil roll), dan tombol memakai hewan sebagai avatar.
+/// Ubin satu hewan pendamping: terkunci, terbuka (dengan 8 slot base —
+/// 0-2 dari streak, 3-7 dari Mystery Chest), chip warna yang bisa
+/// dipasang/dilepas, dan tombol memakai hewan sebagai avatar.
 class _CompanionTile extends StatelessWidget {
   const _CompanionTile({
     required this.companion,
     required this.owned,
     required this.accessoryKeys,
+    required this.equippedKeys,
+    required this.onEquip,
+    required this.onUnequip,
     required this.isAvatar,
     required this.onMakeAvatar,
   });
@@ -130,6 +141,9 @@ class _CompanionTile extends StatelessWidget {
   final CompanionDef companion;
   final bool owned;
   final List<String> accessoryKeys;
+  final List<String> equippedKeys;
+  final ValueChanged<String> onEquip;
+  final ValueChanged<String> onUnequip;
   final bool isAvatar;
   final VoidCallback onMakeAvatar;
 
@@ -153,7 +167,7 @@ class _CompanionTile extends StatelessWidget {
               if (owned)
                 CompanionAvatar(
                   animalId: companion.id,
-                  accessoryKeys: accessoryKeys,
+                  accessoryKeys: equippedKeys,
                 )
               else
                 const Icon(Icons.lock_outline),
@@ -186,35 +200,78 @@ class _CompanionTile extends StatelessWidget {
           const SizedBox(height: 6),
           Text(
             owned
-                ? '${accessoryKeys.length} dari $maxAccessoriesPerAnimal aksesoris terkumpul'
+                ? '$baseCount dari $totalAccessoryBases base aksesoris '
+                      'terkumpul · ketuk warna untuk memakai/melepas'
                 : '${AppStrings.collectionLocked} · '
                       '${AppStrings.companionLockedHint}'
                       '${companion.unlockStreakDay}',
             style: theme.textTheme.labelSmall,
           ),
-          if (accessoryKeys.isNotEmpty)
+          if (owned)
             Wrap(
               spacing: 6,
               runSpacing: 6,
               children: [
-                for (final key in accessoryKeys)
-                  Chip(
-                    visualDensity: VisualDensity.compact,
-                    avatar: Container(
-                      width: 12,
-                      height: 12,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: Color(accessoryColorOf(key)?.argb ?? 0xFF888888),
-                      ),
-                    ),
-                    label: Text(accessoryLabel(key)),
-                  ),
+                for (var base = 0; base < totalAccessoryBases; base++)
+                  ..._baseChips(context, base),
               ],
             ),
         ],
       ),
     );
+  }
+
+  int get baseCount => accessoryKeys.map(baseIndexOf).toSet().length;
+
+  List<Widget> _baseChips(BuildContext context, int base) {
+    final theme = Theme.of(context);
+    final variants = accessoryKeys
+        .where((key) => baseIndexOf(key) == base)
+        .toList();
+    if (variants.isEmpty) {
+      return [
+        Chip(
+          visualDensity: VisualDensity.compact,
+          backgroundColor: Colors.transparent,
+          side: BorderSide(color: theme.colorScheme.outlineVariant),
+          avatar: Icon(
+            Icons.lock,
+            size: 14,
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
+          label: Text(
+            '${companion.accessoryNames[base]} · '
+            '${base < streakAccessoryBases ? AppStrings.companionFromStreak : AppStrings.companionFromChest}',
+            style: TextStyle(color: theme.colorScheme.onSurfaceVariant),
+          ),
+        ),
+      ];
+    }
+    return [
+      for (final key in variants)
+        ActionChip(
+          key: ValueKey('equip-$key'),
+          visualDensity: VisualDensity.compact,
+          onPressed: equippedKeys.contains(key)
+              ? () => onUnequip(key)
+              : () => onEquip(key),
+          avatar: equippedKeys.contains(key)
+              ? Icon(
+                  Icons.check_circle,
+                  size: 16,
+                  color: Color(accessoryColorOf(key)?.argb ?? 0xFF888888),
+                )
+              : Container(
+                  width: 12,
+                  height: 12,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: Color(accessoryColorOf(key)?.argb ?? 0xFF888888),
+                  ),
+                ),
+          label: Text(accessoryLabel(key)),
+        ),
+    ];
   }
 }
 

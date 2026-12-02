@@ -69,6 +69,44 @@ void main() {
     expect(find.text(AppStrings.chestOpenedToday), findsOneWidget);
   });
 
+  testWidgets('tombol ? chest membuka tabel peluang drop', (tester) async {
+    await pumpTerumbuApp(tester, profile: profile);
+    await tester.tap(find.text(AppStrings.navQuest));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('chest-rates')));
+    await tester.pumpAndSettle();
+    expect(find.text(AppStrings.chestRatesTitle), findsOneWidget);
+    expect(find.text('Bonus XP 10: 40%'), findsOneWidget);
+    expect(find.text('Streak Freeze: 15%'), findsOneWidget);
+    expect(find.text('Dekorasi terumbu: 10%'), findsOneWidget);
+    expect(find.text('Fakta laut: 12,5%'), findsOneWidget);
+    expect(find.text('Aksesoris baru (base + warna): 7,5%'), findsOneWidget);
+    expect(find.text('Warna aksesoris baru: 15%'), findsOneWidget);
+
+    await tester.tap(find.text('Tutup'));
+    await tester.pumpAndSettle();
+    expect(find.text(AppStrings.chestRatesTitle), findsNothing);
+  });
+
+  testWidgets('animasi reveal chest tampil lalu Simpan menutup dialog', (
+    tester,
+  ) async {
+    await pumpTerumbuApp(tester, profile: profile);
+    await logThreeActions(tester);
+    await tester.tap(find.text(AppStrings.navQuest));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(AppStrings.chestOpen));
+    // Catatan: helper mengaktifkan disableAnimations, jadi animasi reveal
+    // langsung ke frame akhir saat settle.
+    await tester.pumpAndSettle();
+    expect(find.text(AppStrings.chestRewardTitle), findsOneWidget);
+    expect(find.byIcon(Icons.card_giftcard), findsWidgets);
+    await tester.tap(find.byKey(const Key('chest-reveal-confirm')));
+    await tester.pumpAndSettle();
+    expect(find.text(AppStrings.chestRewardTitle), findsNothing);
+  });
+
   testWidgets('target mingguan menampilkan hitungan terhadap 12 aksi', (
     tester,
   ) async {
