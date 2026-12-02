@@ -7,6 +7,7 @@ class Collection {
     this.badges = const [],
     this.animalsOwned = const [],
     this.accessoriesOwned = const [],
+    this.equipped = const [],
   });
 
   factory Collection.fromJson(Map<String, dynamic> json) => Collection(
@@ -15,6 +16,7 @@ class Collection {
     badges: _stringList(json['badges']),
     animalsOwned: _stringList(json['animalsOwned']),
     accessoriesOwned: _stringList(json['accessoriesOwned']),
+    equipped: _stringList(json['equipped']),
   );
 
   final List<String> speciesUnlocked;
@@ -27,18 +29,24 @@ class Collection {
   /// Aksesoris terenkoded `hewan:indeksDasar:warna`, mis. `udang:0:kuning`.
   final List<String> accessoriesOwned;
 
+  /// Aksesoris yang sedang dipakai (maks. 1 per slot visual per hewan);
+  /// tiap item harus berupa key yang ada di [accessoriesOwned].
+  final List<String> equipped;
+
   Collection copyWith({
     List<String>? speciesUnlocked,
     List<String>? decorationsOwned,
     List<String>? badges,
     List<String>? animalsOwned,
     List<String>? accessoriesOwned,
+    List<String>? equipped,
   }) => Collection(
     speciesUnlocked: speciesUnlocked ?? this.speciesUnlocked,
     decorationsOwned: decorationsOwned ?? this.decorationsOwned,
     badges: badges ?? this.badges,
     animalsOwned: animalsOwned ?? this.animalsOwned,
     accessoriesOwned: accessoriesOwned ?? this.accessoriesOwned,
+    equipped: equipped ?? this.equipped,
   );
 
   Map<String, dynamic> toJson() => {
@@ -47,6 +55,7 @@ class Collection {
     'badges': badges,
     'animalsOwned': animalsOwned,
     'accessoriesOwned': accessoriesOwned,
+    'equipped': equipped,
   };
 
   static List<String> _stringList(Object? value) => value is List
