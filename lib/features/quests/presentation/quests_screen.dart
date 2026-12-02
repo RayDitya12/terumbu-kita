@@ -238,6 +238,16 @@ class _WeeklyCard extends StatelessWidget {
                         '${GameRules.weeklyActionTarget})',
               style: theme.textTheme.bodyMedium,
             ),
+            const SizedBox(height: 10),
+            // R-14 (spec §14): bar seperti XP bar Home, bukan teks saja.
+            ClipRRect(
+              borderRadius: BorderRadius.circular(6),
+              child: LinearProgressIndicator(
+                key: const Key('weekly-progress'),
+                value: (count / GameRules.weeklyActionTarget).clamp(0.0, 1.0),
+                minHeight: 10,
+              ),
+            ),
           ],
         ),
       ),
