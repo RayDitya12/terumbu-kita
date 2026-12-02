@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:terumbu_kita/core/constants/app_strings.dart';
 import 'package:terumbu_kita/core/constants/game_rules.dart';
+import 'package:terumbu_kita/core/theme/app_colors.dart';
+import 'package:terumbu_kita/core/theme/app_theme.dart';
 import 'package:terumbu_kita/data/models/app_settings.dart';
 import 'package:terumbu_kita/data/models/progress.dart';
 import 'package:terumbu_kita/data/models/user_profile.dart';
@@ -152,6 +154,42 @@ void main() {
     final settings = await repository.loadSettings();
     expect(settings.simulatedDateOffsetDays, 7);
     expect(find.text('Offset waktu saat ini: 7 hari'), findsOneWidget);
+  });
+
+  testWidgets('tombol utilitas Demo Mode tidak seekeras CTA koral (R-08)', (
+    tester,
+  ) async {
+    await pumpTerumbuApp(tester, profile: profile);
+
+    await tester.tap(find.text(AppStrings.navProfile));
+    await tester.pumpAndSettle();
+    await tester.dragUntilVisible(
+      find.text(AppStrings.demoAdvance1),
+      find.byType(ListView),
+      const Offset(0, -100),
+    );
+    await tester.pumpAndSettle();
+
+    Color? bgOf(String label) => tester
+        .widget<FilledButton>(
+          find.ancestor(
+            of: find.text(label),
+            matching: find.byType(FilledButton),
+          ),
+        )
+        .style
+        ?.backgroundColor
+        ?.resolve(const <WidgetState>{});
+
+    expect(bgOf(AppStrings.demoAdvance1), isNot(AppColors.coral));
+    expect(bgOf(AppStrings.demoSampleData), isNot(AppColors.coral));
+    // Destruktif dibedakan: bukan koral dan bukan kuning lama.
+    expect(bgOf(AppStrings.demoReset), isNot(AppColors.coral));
+    expect(bgOf(AppStrings.demoReset), isNot(AppColors.sunYellow));
+    expect(
+      bgOf(AppStrings.demoReset),
+      AppTheme.light().colorScheme.errorContainer,
+    );
   });
 
   testWidgets(

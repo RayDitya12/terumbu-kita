@@ -9,6 +9,7 @@ import '../../../shared/widgets/sea_app_bar.dart';
 import '../../../core/constants/app_strings.dart';
 import '../../../core/providers.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/game_logic.dart';
 import '../../../data/models/app_settings.dart';
 
@@ -215,32 +216,34 @@ class ProfileScreen extends ConsumerWidget {
                     runSpacing: 8,
                     children: [
                       FilledButton.tonal(
+                        style: AppTheme.utilityButton(theme.brightness),
                         onPressed: () => advance(1),
                         child: const Text(AppStrings.demoAdvance1),
                       ),
                       FilledButton.tonal(
+                        style: AppTheme.utilityButton(theme.brightness),
                         onPressed: () => advance(7),
                         child: const Text(AppStrings.demoAdvance7),
                       ),
                       FilledButton.tonal(
+                        style: AppTheme.utilityButton(theme.brightness),
                         onPressed: () => advance(-1),
                         child: const Text(AppStrings.demoBack1),
                       ),
                       FilledButton.tonal(
+                        style: AppTheme.utilityButton(theme.brightness),
                         onPressed: () => advance(-7),
                         child: const Text(AppStrings.demoBack7),
                       ),
                       FilledButton.tonal(
+                        style: AppTheme.utilityButton(theme.brightness),
                         onPressed: () => ref
                             .read(progressProvider.notifier)
                             .loadSampleData(),
                         child: const Text(AppStrings.demoSampleData),
                       ),
                       FilledButton(
-                        style: FilledButton.styleFrom(
-                          backgroundColor: AppColors.sunYellow,
-                          foregroundColor: AppColors.ink,
-                        ),
+                        style: AppTheme.destructiveButton(theme.brightness),
                         onPressed: () async {
                           // R-02 (spec §14): reset butuh konfirmasi eksplisit;
                           // dialog menyebut offset Demo Mode yang ikut hilang.

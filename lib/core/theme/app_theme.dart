@@ -28,6 +28,29 @@ abstract final class AppTheme {
   static ThemeData light() => _base(Brightness.light);
   static ThemeData dark() => _base(Brightness.dark);
 
+  /// R-08 (spec §14): koral khusus CTA. Tombol utilitas (Demo Mode, dsb.)
+  /// memakai gaya netral ini supaya tidak menyaingi CTA utama.
+  static ButtonStyle utilityButton(Brightness brightness) =>
+      FilledButton.styleFrom(
+        backgroundColor: brightness == Brightness.dark
+            ? AppColors.darkCard
+            : AppColors.seaTint,
+        foregroundColor: _scheme(brightness).onSurface,
+        minimumSize: const Size(0, 44),
+        textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      );
+
+  /// Tombol destruktif dibedakan dari CTA dan utilitas (R-08).
+  static ButtonStyle destructiveButton(Brightness brightness) =>
+      FilledButton.styleFrom(
+        backgroundColor: _scheme(brightness).errorContainer,
+        foregroundColor: _scheme(brightness).onErrorContainer,
+        minimumSize: const Size(0, 44),
+        textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      );
+
   /// Skema warna sesuai palet: seed teal lalu override per peran.
   /// Kontras AA: teks gelap di atas koral/kuning/sea green (lihat unit tema).
   static ColorScheme _scheme(Brightness brightness) {
