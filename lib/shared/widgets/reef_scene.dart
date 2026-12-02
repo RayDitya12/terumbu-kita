@@ -199,6 +199,7 @@ class _ReefSceneState extends ConsumerState<ReefScene>
   Widget build(BuildContext context) {
     final settings = ref.watch(settingsProvider);
     final progress = ref.watch(progressProvider);
+    final collection = ref.watch(collectionProvider);
     final stage = reefStageFor(progress.totalActions);
     final growth = reefGrowthFraction(progress.totalActions);
     // disableAnimations sistem diperlakukan seperti Minimal penuh.
@@ -240,6 +241,8 @@ class _ReefSceneState extends ConsumerState<ReefScene>
       _visual.health = progress.reefHealth;
       _visual.growth = growth;
       _visual.layout = _layout!;
+      _visual.companions = collection.animalsOwned;
+      _visual.accessories = collection.accessoriesOwned;
       _visual.causticsProgram = _effectiveProgram;
       _visual.showCaustics = VisualConfig.causticsFor(_quality);
       _visual.showRays = VisualConfig.raysFor(_quality);

@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/constants/game_rules.dart';
 import '../../core/constants/visual_config.dart';
+import 'companion_art.dart';
 
 /// Unit B: spesies karang prosedural (tanpa aset eksternal — agent.md §8).
 /// Spesies baru terbuka seiring naiknya tahap terumbu.
@@ -182,6 +183,11 @@ class ReefVisualState extends ChangeNotifier {
   /// Berkas cahaya; hanya hidup pada mode Penuh.
   bool showRays = true;
 
+  /// id hewan pendamping yang dimiliki (or = urutan buka) dan seluruh key
+  /// aksesoris terenkoded; disalin dari Collection oleh ReefScene.
+  List<String> companions = const [];
+  List<String> accessories = const [];
+
   void mutate(void Function() update) {
     update();
     notifyListeners();
@@ -244,6 +250,7 @@ class ReefPainter extends CustomPainter {
     // Caustics setelah karang: pola cahaya dipotong tepat pada siluet
     // karang + pasir (layer dstIn), bukan aura di sekitarnya.
     if (s.showCaustics) _drawCaustics(canvas, size, groundY, s);
+    _drawCompanions(canvas, size, s);
     _drawBubbles(canvas, size, groundY, s);
     _drawBurst(canvas, size, groundY, s);
     _drawFlash(canvas, size, s);
@@ -755,6 +762,35 @@ class ReefPainter extends CustomPainter {
         alpha: (0.06 + 0.14 * b.depth) * _vitality,
       );
       canvas.drawCircle(Offset(x, y), r, _stroke);
+    }
+  }
+
+  /// Hewan pendamping streak berenang melintasi kolom air. Jumlah lintasan
+  /// per siklus dibuat bilangan bulat (2, 3, 5 lintas / loop) supaya saat
+  /// waktu loop membungkus ke 0 tidak ada lompatan posisi.
+  void _drawCompanions(Canvas canvas, Size size, ReefVisualState s) {
+    if (s.companions.isEmpty) return;
+    const crossings = [2, 3, 5];
+    for (var i = 0; i < s.companions.length && i < crossings.length; i++) {
+      final id = s.companions[i];
+      final owned = s.accessories.where((key) => key.startsWith('$id:'));
+      final dir = i.isEven ? 1.0 : -1.0;
+      final span = size.width + 120;
+      final phase =
+          (s.time / VisualConfig.loopSeconds * crossings[i] + i * 0.37) % 1;
+      final x = dir > 0 ? -60 + phase * span : size.width + 60 - phase * span;
+      final y =
+          size.height * (0.28 + 0.12 * i) +
+          math.sin(s.time * 0.7 + i * 2.1) * 7;
+      CompanionArt.draw(
+        canvas,
+        animalId: id,
+        accessoryKeys: owned.toList(),
+        center: Offset(x, y),
+        size: 30.0 + 5.0 * i,
+        wiggle: math.sin(s.time * 2.2 + i * 1.7),
+        flip: dir < 0,
+      );
     }
   }
 

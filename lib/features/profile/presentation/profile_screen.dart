@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../shared/widgets/companion_art.dart';
 import '../../../shared/widgets/sea_app_bar.dart';
 
 import '../../../core/constants/app_strings.dart';
@@ -54,14 +55,31 @@ class ProfileScreen extends ConsumerWidget {
         children: [
           Card(
             child: ListTile(
-              leading: CircleAvatar(
-                radius: 28,
-                backgroundColor: AppColors.teal,
-                child: Text(
-                  (profile?.nickname ?? '?').characters.first,
-                  style: const TextStyle(color: AppColors.foam, fontSize: 24),
-                ),
-              ),
+              leading: profile?.selectedCompanion == null
+                  ? CircleAvatar(
+                      radius: 28,
+                      backgroundColor: AppColors.teal,
+                      child: Text(
+                        (profile?.nickname ?? '?').characters.first,
+                        style: const TextStyle(
+                          color: AppColors.foam,
+                          fontSize: 24,
+                        ),
+                      ),
+                    )
+                  : CompanionAvatar(
+                      key: const ValueKey('profile-companion-avatar'),
+                      animalId: profile!.selectedCompanion!,
+                      accessoryKeys: ref
+                          .watch(collectionProvider)
+                          .accessoriesOwned
+                          .where(
+                            (key) =>
+                                key.startsWith('${profile.selectedCompanion}:'),
+                          )
+                          .toList(),
+                      diameter: 56,
+                    ),
               title: Text(
                 profile?.nickname ?? '',
                 style: theme.textTheme.titleMedium?.copyWith(

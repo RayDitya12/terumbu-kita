@@ -143,7 +143,12 @@ void main() {
     await tester.tap(find.text(AppStrings.profileCollectionLink));
     await tester.pumpAndSettle();
 
-    expect(find.textContaining(AppStrings.collectionLocked), findsOneWidget);
+    // Hewan pendamping menambah baris "Terkunci" lain; tes ini khusus
+    // spesies karang.
+    expect(
+      find.textContaining('${AppStrings.collectionLocked} · Terbuka pada'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('demo mode maju 7 hari menggeser offset tersimpan', (
