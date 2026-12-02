@@ -38,6 +38,48 @@ void main() {
     expect(find.text(AppStrings.communityRewardsLink), findsOneWidget);
   });
 
+  testWidgets('baris kamu ikut terurut di leaderboard sesuai XP (R-01)', (
+    tester,
+  ) async {
+    // Fixture: Dina 120 XP. pengguna 500 XP harus berada di atasnya.
+    await pumpTerumbuApp(
+      tester,
+      profile: profile,
+      progress: const Progress(xp: 500),
+    );
+
+    await tester.tap(find.text(AppStrings.navCommunity));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Rani'), findsOneWidget);
+    expect(find.text(AppStrings.communityYouBadge), findsOneWidget);
+    expect(find.text('500 XP'), findsOneWidget);
+    expect(
+      tester.getTopLeft(find.text('Rani')).dy,
+      lessThan(tester.getTopLeft(find.text('Dina')).dy),
+    );
+  });
+
+  testWidgets('baris kamu turun ke bawah saat XP lebih kecil (R-01)', (
+    tester,
+  ) async {
+    await pumpTerumbuApp(
+      tester,
+      profile: profile,
+      progress: const Progress(xp: 50),
+    );
+
+    await tester.tap(find.text(AppStrings.navCommunity));
+    await tester.pumpAndSettle();
+
+    expect(
+      tester.getTopLeft(find.text('Rani')).dy,
+      greaterThan(tester.getTopLeft(find.text('Dina')).dy),
+    );
+    // Angka XP sama dengan yang dipakai layar Home (progress.xp).
+    expect(find.text('50 XP'), findsOneWidget);
+  });
+
   testWidgets('layar hadiah menampilkan voucher mock dengan kuota', (
     tester,
   ) async {

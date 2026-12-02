@@ -184,6 +184,7 @@ abstract final class AppStrings {
   static const communityChallengeBody =
       'Kumpulkan 500 aksi se-kampus minggu ini untuk membuka spesies musiman.';
   static const communityRewardsLink = 'Lihat Hadiah';
+  static const communityYouBadge = 'Kamu';
 
   // Hadiah (spec.md §6.1 layar 10, mock).
   static const rewardsTitle = 'Hadiah';
