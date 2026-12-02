@@ -14,6 +14,7 @@ import 'constants/game_rules.dart';
 import 'utils/chest.dart';
 import 'utils/clock.dart';
 import 'utils/game_logic.dart';
+import 'utils/streak_rewards.dart';
 
 /// Wiring dependensi utama (agent.md §4 arsitektur).
 
@@ -90,6 +91,7 @@ class LastActionSnapshot {
     required this.logId,
     required this.progress,
     required this.badges,
+    this.rewards = const [],
   });
 
   factory LastActionSnapshot.fromJson(Map<String, dynamic> json) =>
@@ -101,16 +103,24 @@ class LastActionSnapshot {
         badges: json['badges'] is List
             ? (json['badges'] as List).whereType<String>().toList()
             : const [],
+        rewards: json['rewards'] is List
+            ? (json['rewards'] as List).whereType<String>().toList()
+            : const [],
       );
 
   final String logId;
   final Progress progress;
   final List<String> badges;
 
+  /// Hadiah streak yang diberikan aksi ini: `animal:udang` atau key
+  /// aksesoris `udang:0:kuning`; ditarik lagi saat aksi dibatalkan.
+  final List<String> rewards;
+
   Map<String, dynamic> toJson() => {
     'logId': logId,
     'progress': progress.toJson(),
     'badges': badges,
+    'rewards': rewards,
   };
 }
 
@@ -171,11 +181,14 @@ class ProgressNotifier extends Notifier<Progress> {
     if (loggedTypes.contains(type.id)) return null;
 
     final progressBefore = state;
+    final collectionBefore = ref.read(collectionProvider);
     final outcome = applyAction(
       progress: state,
       type: type,
       today: today,
       typesCompletedToday: loggedTypes.length + 1,
+      collection: collectionBefore,
+      rewardRng: math.Random(),
     );
 
     final log = ActionLog(
@@ -190,20 +203,26 @@ class ProgressNotifier extends Notifier<Progress> {
       if (outcome.streakMilestone != null) 'streak_${outcome.streakMilestone}',
       if (outcome.stageUp != null) 'stage_${outcome.stageUp!.name}',
     ];
+    final grant = outcome.streakGrant;
     _snapshot = LastActionSnapshot(
       logId: log.id,
       progress: progressBefore,
       badges: addedBadges,
+      rewards: [
+        if (grant.animalId != null) 'animal:${grant.animalId}',
+        if (grant.accessoryKey != null) grant.accessoryKey!,
+      ],
     );
     await _repository.saveActionSnapshot(_snapshot!.toJson());
 
     await save(outcome.progress);
     await ref.read(actionLogsProvider.notifier).add(log);
 
-    final badges = ref.read(collectionProvider.notifier);
+    final collection = ref.read(collectionProvider.notifier);
     for (final id in addedBadges) {
-      await badges.addBadge(id);
+      await collection.addBadge(id);
     }
+    await collection.addStreakGrant(grant);
 
     // R-09 (spec §14.2): sinkronisasi quest harian dipindah ke
     // GameOrchestrator — Notifier tidak lagi mengubah Notifier lain.
@@ -218,9 +237,12 @@ class ProgressNotifier extends Notifier<Progress> {
     final snapshot = _snapshot!;
     await save(snapshot.progress);
     await ref.read(actionLogsProvider.notifier).remove(snapshot.logId);
-    final badges = ref.read(collectionProvider.notifier);
+    final collection = ref.read(collectionProvider.notifier);
     for (final id in snapshot.badges) {
-      await badges.removeBadge(id);
+      await collection.removeBadge(id);
+    }
+    for (final entry in snapshot.rewards) {
+      await collection.removeStreakReward(entry);
     }
     _snapshot = null;
     await _repository.clearActionSnapshot();
@@ -246,6 +268,10 @@ class ProgressNotifier extends Notifier<Progress> {
     final today = clock.today;
     final logs = <ActionLog>[];
     var progress = const Progress();
+    // Demo pakai seed tetap agar hadiah streak-nya konsisten tiap diisi.
+    final demoRng = math.Random(42);
+    final demoGrants = <StreakGrant>[];
+    var demoCollection = const Collection();
     final types = [ActionType.tumbler, ActionType.noStraw];
     for (var back = 13; back >= 0; back--) {
       final day = today.subtract(Duration(days: back));
@@ -255,8 +281,14 @@ class ProgressNotifier extends Notifier<Progress> {
           type: types[i],
           today: day,
           typesCompletedToday: i + 1,
+          collection: demoCollection,
+          rewardRng: demoRng,
         );
         progress = outcome.progress;
+        if (!outcome.streakGrant.isEmpty) {
+          demoGrants.add(outcome.streakGrant);
+          demoCollection = outcome.streakGrant.applyTo(demoCollection);
+        }
         logs.add(
           ActionLog(
             id: 'sample-${day.millisecondsSinceEpoch}-$i',
@@ -287,6 +319,9 @@ class ProgressNotifier extends Notifier<Progress> {
     }
     final badges = ref.read(collectionProvider.notifier);
     await badges.addBadge('penyelam_baru');
+    for (final grant in demoGrants) {
+      await badges.addStreakGrant(grant);
+    }
   }
 
   /// Demo Mode "reset data" (spec.md §8): kosongkan penyimpanan & state.
@@ -356,6 +391,41 @@ class CollectionNotifier extends Notifier<Collection> {
     state = state.copyWith(
       badges: state.badges.where((b) => b != badgeId).toList(),
     );
+    await _repository.saveCollection(state);
+  }
+
+  /// Simpan hadiah streak hasil roll (idempoten terhadap duplikat).
+  Future<void> addStreakGrant(StreakGrant grant) async {
+    if (grant.isEmpty) return;
+    final animals = grant.animalId == null
+        ? state.animalsOwned
+        : {...state.animalsOwned, grant.animalId!}.toList();
+    final accessories = grant.accessoryKey == null
+        ? state.accessoriesOwned
+        : {...state.accessoriesOwned, grant.accessoryKey!}.toList();
+    state = state.copyWith(
+      animalsOwned: animals,
+      accessoriesOwned: accessories,
+    );
+    await _repository.saveCollection(state);
+  }
+
+  /// Tarik kembali satu entri hadiah ([LastActionSnapshot.rewards]).
+  Future<void> removeStreakReward(String entry) async {
+    if (entry.startsWith('animal:')) {
+      final id = entry.substring('animal:'.length);
+      if (!state.animalsOwned.contains(id)) return;
+      state = state.copyWith(
+        animalsOwned: state.animalsOwned.where((a) => a != id).toList(),
+      );
+    } else {
+      if (!state.accessoriesOwned.contains(entry)) return;
+      state = state.copyWith(
+        accessoriesOwned: state.accessoriesOwned
+            .where((k) => k != entry)
+            .toList(),
+      );
+    }
     await _repository.saveCollection(state);
   }
 

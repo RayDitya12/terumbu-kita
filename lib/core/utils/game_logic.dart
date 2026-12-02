@@ -4,9 +4,11 @@ import '../constants/app_strings.dart';
 import '../constants/game_rules.dart';
 import '../constants/impact_constants.dart';
 import '../../data/models/action_log.dart';
+import '../../data/models/collection.dart';
 import '../../data/models/progress.dart';
 import '../../data/models/quest.dart';
 import 'clock.dart';
+import 'streak_rewards.dart';
 
 /// Fungsi murni logika game — terpisah dari UI agar mudah diuji
 /// (agent.md §4). Tahap terumbu dihitung dari total aksi (spec.md §7.2).
@@ -68,6 +70,7 @@ class ActionOutcome {
     this.perfectDay = false,
     this.stageUp,
     this.streakMilestone,
+    this.streakGrant = const StreakGrant(),
   });
 
   final Progress progress;
@@ -89,6 +92,10 @@ class ActionOutcome {
 
   /// 3/7/30 bila streak menyentuh penanda Win-State #3.
   final int? streakMilestone;
+
+  /// Hadiah hewan/aksesoris streak hari ini (kosong bila streak tak naik
+  /// atau pemanggil tidak menyuntik [Collection] + [math.Random]).
+  final StreakGrant streakGrant;
 }
 
 /// Hasil penambahan XP bonus (mis. dari Daily Quest) ke progress.
@@ -211,6 +218,8 @@ ActionOutcome applyAction({
   required ActionType type,
   required DateTime today,
   required int typesCompletedToday,
+  Collection collection = const Collection(),
+  math.Random? rewardRng,
 }) {
   // CD2 + CD7: Hari Sempurna — keenam jenis aksi tercatat dalam sehari.
   final perfectDay = typesCompletedToday >= ActionType.values.length;
@@ -256,6 +265,17 @@ ActionOutcome applyAction({
     totalActions: progress.totalActions + 1,
   );
 
+  // Hadiah streak hanya saat streak benar-benar naik ke hari berikutnya;
+  // tanpa rng yang disuntik (mis. replay log) tidak ada roll sama sekali.
+  final streakWentUp = streak > progress.streak;
+  final grant = rewardRng != null && streakWentUp
+      ? rollStreakRewards(
+          streakDay: streak,
+          collection: collection,
+          rng: rewardRng,
+        )
+      : const StreakGrant();
+
   const milestones = [3, 7, 30];
   return ActionOutcome(
     progress: next,
@@ -266,9 +286,10 @@ ActionOutcome applyAction({
     firstAction: progress.totalActions == 0,
     freezeUsed: freezeUsed,
     stageUp: newStage == oldStage ? null : newStage,
-    streakMilestone: milestones.contains(streak) && streak > progress.streak
+    streakMilestone: milestones.contains(streak) && streakWentUp
         ? streak
         : null,
+    streakGrant: grant,
   );
 }
 
