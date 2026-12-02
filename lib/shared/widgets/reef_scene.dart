@@ -40,9 +40,14 @@ class _ReefSceneState extends ConsumerState<ReefScene>
   ReefLayout? _layout;
 
   /// Waktu (detik scene) saat efek dimulai; efek selesai bila lewat durasinya.
+  /// Semua start & progres memakai [_elapsed] yang MONOTON — waktu loop
+  /// yang membungkus 0 tiap siklus membuat progres efek jadi negatif dan
+  /// karang baru hilang ("stuck") sampai siklus berikutnya.
   double _burstStart = -100;
   double _popStart = -100;
   double _flashStart = -100;
+  double _elapsed = 0;
+  double _lastWrapped = 0;
 
   int _lastActions = -1;
   int _lastLevel = -1;
@@ -90,12 +95,18 @@ class _ReefSceneState extends ConsumerState<ReefScene>
   EffectQuality _quality = EffectQuality.full;
 
   void _onTick() {
-    final t = _controller.value * VisualConfig.loopSeconds;
+    final wrapped = _controller.value * VisualConfig.loopSeconds;
+    var dt = wrapped - _lastWrapped;
+    if (dt < 0) dt += VisualConfig.loopSeconds;
+    _lastWrapped = wrapped;
+    _elapsed += dt;
     _visual.mutate(() {
-      _visual.time = t;
-      _visual.burst = (t - _burstStart) / VisualConfig.burstSeconds;
-      _visual.pop = (t - _popStart) / VisualConfig.popSeconds;
-      _visual.flash = (t - _flashStart) / VisualConfig.flashSeconds;
+      // Gerak ambient periodik tetap memakai waktu loop; efek satu kali
+      // memakai _elapsed agar tidak melompat mundur saat wrap.
+      _visual.time = wrapped;
+      _visual.burst = (_elapsed - _burstStart) / VisualConfig.burstSeconds;
+      _visual.pop = (_elapsed - _popStart) / VisualConfig.popSeconds;
+      _visual.flash = (_elapsed - _flashStart) / VisualConfig.flashSeconds;
     });
   }
 
@@ -135,14 +146,18 @@ class _ReefSceneState extends ConsumerState<ReefScene>
 
   void _handleActionLogged() {
     final minimal = _quality == EffectQuality.minimal;
-    // Minimal membeku di frame statis; feedback harus mulai dari waktu itu,
-    // bukan dari nilai controller terakhir kali ambient berhenti.
-    final t = minimal ? VisualConfig.staticFrameSeconds : _visual.time;
-    _burstStart = t;
-    _popStart = t;
+    if (minimal) {
+      // Minimal membeku di frame statis; feedback harus mulai dari frame
+      // itu, bukan dari nilai controller terakhir kali ambient berhenti.
+      final wrapped =
+          VisualConfig.staticFrameSeconds % VisualConfig.loopSeconds;
+      _controller.value = wrapped / VisualConfig.loopSeconds;
+      _lastWrapped = wrapped;
+    }
+    _burstStart = _elapsed;
+    _popStart = _elapsed;
     HapticFeedback.lightImpact();
     if (minimal) {
-      _controller.value = t / VisualConfig.loopSeconds;
       // Minimal: animasi hanya segaris feedback singkat lalu berhenti lagi.
       final span =
           VisualConfig.minimalFeedbackSeconds / VisualConfig.loopSeconds;
@@ -203,7 +218,7 @@ class _ReefSceneState extends ConsumerState<ReefScene>
         progress.level > _lastLevel &&
         _motionAllowed &&
         _quality != EffectQuality.minimal) {
-      _flashStart = _visual.time;
+      _flashStart = _elapsed;
       eventsChanged = true;
     }
     _lastActions = progress.totalActions;
@@ -217,11 +232,9 @@ class _ReefSceneState extends ConsumerState<ReefScene>
       _visual.showCaustics = VisualConfig.causticsFor(_quality);
       _visual.showRays = VisualConfig.raysFor(_quality);
       if (eventsChanged) {
-        _visual.burst =
-            (_visual.time - _burstStart) / VisualConfig.burstSeconds;
-        _visual.pop = (_visual.time - _popStart) / VisualConfig.popSeconds;
-        _visual.flash =
-            (_visual.time - _flashStart) / VisualConfig.flashSeconds;
+        _visual.burst = (_elapsed - _burstStart) / VisualConfig.burstSeconds;
+        _visual.pop = (_elapsed - _popStart) / VisualConfig.popSeconds;
+        _visual.flash = (_elapsed - _flashStart) / VisualConfig.flashSeconds;
       }
     });
 
