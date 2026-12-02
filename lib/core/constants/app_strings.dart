@@ -172,6 +172,8 @@ abstract final class AppStrings {
       'Catat aksi pertamamu lewat tombol "Catat Aksi" di halaman Rumah, '
       'lalu grafik ini akan mengisi otomatis.';
   static const impactShare = 'Bagikan kartu dampak';
+  static const impactFactTitle = 'Fakta laut untukmu';
+  static const impactFactSourcePrefix = 'Sumber: ';
   static const impactShareMock =
       'Kartu dampak (simulasi prototipe) siap dibagikan.';
 
