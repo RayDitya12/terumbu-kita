@@ -223,6 +223,11 @@ class ReefPainter extends CustomPainter {
   final Paint _layer = Paint();
   bool _silhouette = false;
   ui.FragmentShader? _shader;
+
+  /// Shader mati permanen setelah gagal draw (mis. GPU context loss di
+  /// perangkat asli) — tanpa flag ini exception-nya mengubah seluruh
+  /// scene jadi kotak error ("white screen" laporan tester).
+  bool _shaderBroken = false;
   List<Color>? _bleachedPalette;
   List<Color>? _detailPalette;
   int _bleachedForHealth = -1;
@@ -284,7 +289,7 @@ class ReefPainter extends CustomPainter {
     double groundY,
     ReefVisualState s,
   ) {
-    final program = s.causticsProgram;
+    final program = _shaderBroken ? null : s.causticsProgram;
     // Fallback pita: layer dibatasi alpha global; shader sudah modulasi
     // alpha per-piksel lewat dstIn.
     _layer.color = program == null
@@ -296,16 +301,25 @@ class ReefPainter extends CustomPainter {
     _drawCorals(canvas, size, groundY, s);
     _silhouette = false;
     if (program != null) {
-      final shader = _shader ??= program.fragmentShader();
-      shader
-        ..setFloat(0, size.width)
-        ..setFloat(1, size.height)
-        ..setFloat(2, s.time)
-        ..setFloat(3, 0.55 * _vitality);
-      _fill
-        ..shader = shader
-        ..blendMode = BlendMode.dstIn;
-      canvas.drawRect(Offset.zero & size, _fill);
+      try {
+        final shader = _shader ??= program.fragmentShader();
+        shader
+          ..setFloat(0, size.width)
+          ..setFloat(1, size.height)
+          ..setFloat(2, s.time)
+          ..setFloat(3, 0.55 * _vitality);
+        _fill
+          ..shader = shader
+          ..blendMode = BlendMode.dstIn;
+        canvas.drawRect(Offset.zero & size, _fill);
+      } catch (error) {
+        // Frame ini boleh terlihat kasar, tapi scene tidak boleh berubah
+        // jadi kotak error: matikan shader dan pakai pita.
+        debugPrint('ReefPainter: shader caustics gagal, fallback pita: $error');
+        _shaderBroken = true;
+        _shader = null;
+        _drawCausticsFallback(canvas, size, s);
+      }
       _fill
         ..shader = null
         ..blendMode = BlendMode.srcOver;
