@@ -175,6 +175,17 @@ void main() {
       expect(outcome.progress.xp, 15); // 65 - 50 = 15 menuju level 3.
     });
 
+    test('totalXp menjumlahkan ambang level yang dilewati + sisa xp', () {
+      // Level 1: tidak ada ambang terlewati.
+      expect(totalXp(const Progress(xp: 500)), 500);
+      // Level 2 melewati satu ambang (50).
+      expect(totalXp(const Progress(xp: 15, level: 2)), 65);
+      // Level 10 melewati ambang 50+75+...+275 = 1350, sisa 85.
+      expect(totalXp(const Progress(xp: 85, level: 10)), 1435);
+      // XP 0 di level awal: total 0.
+      expect(totalXp(const Progress()), 0);
+    });
+
     test('total aksi 6 menaikkan tahap terumbu ke Tumbuh', () {
       final progress = Progress(
         streak: 5,

@@ -10,6 +10,7 @@ import '../../../data/mock/mock_data.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/formatters.dart';
+import '../../../core/utils/game_logic.dart';
 
 /// Komunitas (spec.md §6.1 layar 9) — semua data mock (spec.md §7.4).
 /// CD5: peringkat & tim; CD1: counter kolektif.
@@ -33,7 +34,9 @@ class CommunityScreen extends ConsumerWidget {
           final rows = _leaderboardRows(
             data.leaderboard,
             nickname: profile?.nickname,
-            userXp: progress.xp,
+            // XP kumulatif, bukan sisa XP di level sekarang — angka
+            // dalam-level membuat pengguna level tinggi selalu terbawah.
+            userXp: totalXp(progress),
           );
           return ListView(
             padding: const EdgeInsets.fromLTRB(
