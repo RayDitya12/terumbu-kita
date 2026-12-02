@@ -197,6 +197,10 @@ abstract final class AppStrings {
   static const collectionLocked = 'Terkunci';
   static const collectionSpeciesHint = 'Terbuka pada ';
   static const collectionSpeciesHintSuffix = ' aksi';
+  static const collectionCompanions = 'Hewan Pendamping';
+  static const companionLockedHint = 'Hadiah streak hari ';
+  static const companionMakeAvatar = 'Jadikan avatar';
+  static const companionAvatarActive = 'Dipakai sebagai avatar';
 
   // Profil & Pengaturan + Demo Mode (spec.md §6.1 layar 11, §8).
   static const profileScreenTitle = 'Profil & Pengaturan';

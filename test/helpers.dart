@@ -43,6 +43,7 @@ Future<LocalStorageRepository> pumpTerumbuApp(
   AppSettings settings = const AppSettings(),
   List<ActionLog> actionLogs = const [],
   List<Quest> quests = const [],
+  Collection collection = const Collection(),
 }) async {
   SharedPreferences.setMockInitialValues({});
   final repository = await LocalStorageRepository.create();
@@ -71,7 +72,7 @@ Future<LocalStorageRepository> pumpTerumbuApp(
           () => ActionLogsNotifier(repository, actionLogs),
         ),
         collectionProvider.overrideWith(
-          () => CollectionNotifier(repository, const Collection()),
+          () => CollectionNotifier(repository, collection),
         ),
         questsProvider.overrideWith(() => QuestsNotifier(repository, quests)),
       ],
