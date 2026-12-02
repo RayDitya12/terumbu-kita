@@ -30,7 +30,12 @@ class OctalysisScreen extends StatelessWidget {
     return Scaffold(
       appBar: SeaAppBar(title: AppStrings.octalysisTitle),
       body: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.fromLTRB(
+          16,
+          SeaAppBar.contentTopPadding,
+          16,
+          16,
+        ),
         children: [
           Text(AppStrings.octalysisIntro, style: theme.textTheme.bodyMedium),
           const SizedBox(height: 16),

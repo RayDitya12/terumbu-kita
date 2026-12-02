@@ -112,7 +112,12 @@ class _MiniGameScreenState extends ConsumerState<MiniGameScreen> {
         ],
       ),
       body: Padding(
-        padding: const EdgeInsets.all(20),
+        padding: const EdgeInsets.fromLTRB(
+          20,
+          SeaAppBar.contentTopPadding,
+          20,
+          20,
+        ),
         child: done
             ? Column(
                 mainAxisAlignment: MainAxisAlignment.center,

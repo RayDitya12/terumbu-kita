@@ -26,7 +26,12 @@ class CollectionScreen extends ConsumerWidget {
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (_, _) => Center(child: Text(AppStrings.impactNoData)),
         data: (all) => ListView(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.fromLTRB(
+            16,
+            SeaAppBar.contentTopPadding,
+            16,
+            16,
+          ),
           children: [
             _SectionTitle(AppStrings.collectionSpecies),
             Wrap(

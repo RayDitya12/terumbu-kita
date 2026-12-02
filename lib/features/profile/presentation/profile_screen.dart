@@ -44,7 +44,12 @@ class ProfileScreen extends ConsumerWidget {
     return Scaffold(
       appBar: SeaAppBar(title: AppStrings.profileScreenTitle),
       body: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.fromLTRB(
+          16,
+          SeaAppBar.contentTopPadding,
+          16,
+          16,
+        ),
         children: [
           Card(
             child: ListTile(

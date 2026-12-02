@@ -9,6 +9,11 @@ import '../../core/theme/app_theme.dart';
 class SeaAppBar extends StatelessWidget implements PreferredSizeWidget {
   const SeaAppBar({super.key, required this.title, this.actions});
 
+  /// R-04 (spec §14): satu nilai jarak atas untuk semua layar sekunder,
+  /// dipakai padding terluar body agar tidak ada layar yang menempel atau
+  /// terlalu longgar di bawah pita header.
+  static const double contentTopPadding = 16;
+
   final String title;
   final List<Widget>? actions;
 
