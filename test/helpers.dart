@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -46,6 +47,13 @@ Future<LocalStorageRepository> pumpTerumbuApp(
   Collection collection = const Collection(),
 }) async {
   SharedPreferences.setMockInitialValues({});
+  // Kanal SFX nyata di Android selalu menjawab; tanpa mock ini, `await
+  // SoundService().play(...)` menggantung selamanya di zona fake-async.
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+      .setMockMethodCallHandler(
+        const MethodChannel('terumbu_kita/sfx'),
+        (call) async => true,
+      );
   final repository = await LocalStorageRepository.create();
   // ReefScene (Unit B) menganimasi terus; matikan animasi agar
   // pumpAndSettle tetap berhenti seperti sebelumnya.

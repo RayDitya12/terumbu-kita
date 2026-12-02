@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -13,6 +14,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/chest.dart';
 import '../../../core/utils/clock.dart';
+import '../../../core/utils/sound.dart';
 import '../../../core/utils/streak_rewards.dart';
 import '../../../data/models/quest.dart';
 
@@ -39,6 +41,8 @@ class _QuestsScreenState extends ConsumerState<QuestsScreen> {
     final today = ref.read(clockProvider).today;
     final reward = await ref.read(gameOrchestratorProvider).openChest(today);
     if (!mounted || reward == null) return;
+    await const SoundService().play(Sfx.chestOpen);
+    if (!mounted) return;
     await showDialog<void>(
       context: context,
       barrierDismissible: false,
@@ -253,8 +257,21 @@ class _ChestRevealDialogState extends State<_ChestRevealDialog>
     duration: const Duration(milliseconds: _totalMs),
   )..forward();
 
+  Timer? _rewardCue;
+
+  @override
+  void initState() {
+    super.initState();
+    // Denting hadiah menyatu dengan letupan (±45% animasi).
+    _rewardCue = Timer(
+      const Duration(milliseconds: 1350),
+      () => const SoundService().play(Sfx.chestReward),
+    );
+  }
+
   @override
   void dispose() {
+    _rewardCue?.cancel();
     _controller.dispose();
     super.dispose();
   }

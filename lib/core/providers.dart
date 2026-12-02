@@ -14,6 +14,7 @@ import 'constants/game_rules.dart';
 import 'utils/chest.dart';
 import 'utils/clock.dart';
 import 'utils/game_logic.dart';
+import 'utils/sound.dart';
 import 'utils/streak_rewards.dart';
 
 /// Wiring dependensi utama (agent.md §4 arsitektur).
@@ -588,6 +589,7 @@ class GameOrchestrator {
         .refreshDailyQuest(today);
     if (completed != null) {
       await _ref.read(progressProvider.notifier).addBonusXp(completed.rewardXp);
+      await const SoundService().play(Sfx.quest);
     }
   }
 
