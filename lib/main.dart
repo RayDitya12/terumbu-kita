@@ -33,15 +33,25 @@ Future<void> main() async {
       ? null
       : LastActionSnapshot.fromJson(snapshotRaw);
 
-  // CD8: karang memudar saat aplikasi tidak dibuka; dihitung ulang di
-  // startup memakai Clock (mendukung offset Demo Mode).
+  // R-10 (spec.md §14.2): ActionLog adalah sumber kebenaran — XP, level,
+  // streak, dan totalActions dihitung ulang dari log saat boot. Hanya
+  // freezes dan kesehatan karang (hasil chest/decay) dipertahankan dari
+  // state tersimpan, lalu decay dihitung ulang (CD8, mendukung Demo Mode).
   final clock = Clock(offsetDays: settings.simulatedDateOffsetDays);
-  final decayedProgress = progress.copyWith(
+  final rebuilt = progressFromLogs(
+    actionLogs,
+    freezes: progress.freezes,
+    reefHealth: progress.reefHealth,
+  );
+  final decayedProgress = rebuilt.copyWith(
     reefHealth: reefHealthOn(
-      lastActionDate: progress.lastActionDate,
+      lastActionDate: rebuilt.lastActionDate,
       today: clock.today,
     ),
   );
+  if (decayedProgress != progress) {
+    await repository.saveProgress(decayedProgress);
+  }
 
   runApp(
     ProviderScope(

@@ -253,4 +253,70 @@ void main() {
       expect(newTypeCountToday([log('tumbler', day(0))], day(1)), 0);
     });
   });
+
+  group('progressFromLogs (R-10: log sumber kebenaran)', () {
+    ActionLog entry(String type, DateTime at) => ActionLog(
+      id: 'r-$type-${at.millisecondsSinceEpoch}',
+      actionType: type,
+      timestamp: at,
+      xpGained: 10,
+      plasticGrams: 10,
+    );
+
+    test('replay 2 hari: totalActions, XP, dan streak turun dari log', () {
+      final logs = [
+        entry('tumbler', day(0).add(const Duration(hours: 8))),
+        entry('tote', day(1).add(const Duration(hours: 9))),
+        entry('no_straw', day(1).add(const Duration(hours: 10))),
+      ];
+      final rebuilt = progressFromLogs(logs);
+      expect(rebuilt.totalActions, 3);
+      // tumbler 10 + tote 10 + no_straw 5 = 25 XP (di bawah ambang level 2).
+      expect(rebuilt.xp, 25);
+      expect(rebuilt.streak, 2);
+      expect(rebuilt.lastActionDate, day(1));
+    });
+
+    test('log acak tetap di-replay kronologis', () {
+      final a = entry('tumbler', day(0));
+      final b = entry('tote', day(1));
+      final shuffled = progressFromLogs([b, a]);
+      final ordered = progressFromLogs([a, b]);
+      // Progress tidak punya operator==; bandingkan field turunannya.
+      expect(shuffled.xp, ordered.xp);
+      expect(shuffled.level, ordered.level);
+      expect(shuffled.streak, ordered.streak);
+      expect(shuffled.totalActions, ordered.totalActions);
+      expect(shuffled.lastActionDate, ordered.lastActionDate);
+    });
+
+    test(
+      'log tanpa replay memberi Progress default dengan freeze tersimpan',
+      () {
+        final rebuilt = progressFromLogs(const [], freezes: 2, reefHealth: 60);
+        expect(rebuilt.totalActions, 0);
+        expect(rebuilt.xp, 0);
+        expect(rebuilt.level, 1);
+        expect(rebuilt.streak, 0);
+        expect(rebuilt.freezes, 2);
+        expect(rebuilt.reefHealth, 60);
+      },
+    );
+
+    test('actionType tidak dikenal dilewati, tidak merusak replay', () {
+      final logs = [
+        entry('tumbler', day(0)),
+        ActionLog(
+          id: 'rusak',
+          actionType: 'jetpack',
+          timestamp: day(1),
+          xpGained: 0,
+          plasticGrams: 0,
+        ),
+      ];
+      final rebuilt = progressFromLogs(logs);
+      expect(rebuilt.totalActions, 1);
+      expect(rebuilt.xp, 10);
+    });
+  });
 }
