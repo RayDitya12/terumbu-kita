@@ -11,6 +11,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/chest.dart';
 import '../../../core/utils/clock.dart';
+import '../../../core/utils/streak_rewards.dart';
 import '../../../data/models/quest.dart';
 
 /// Quest harian + target mingguan + Mystery Chest (spec.md §6.1 layar 5).
@@ -56,7 +57,61 @@ class _QuestsScreenState extends ConsumerState<QuestsScreen> {
     ChestRewardType.freeze => AppStrings.chestRewardFreeze,
     ChestRewardType.decoration => AppStrings.chestRewardDecoration,
     ChestRewardType.fact => '${AppStrings.chestRewardFact} #${reward.value}',
+    ChestRewardType.accessoryBase =>
+      '${AppStrings.chestRewardAccessoryBase}${accessoryLabel(reward.accessoryKey ?? '')}',
+    ChestRewardType.accessoryColor =>
+      '${AppStrings.chestRewardAccessoryColor}${accessoryLabel(reward.accessoryKey ?? '')}',
   };
+
+  void _showDropRates() {
+    final theme = Theme.of(context);
+    final labels = {
+      ChestRewardType.xp: AppStrings.chestRateXp,
+      ChestRewardType.freeze: AppStrings.chestRateFreeze,
+      ChestRewardType.decoration: AppStrings.chestRateDecoration,
+      ChestRewardType.fact: AppStrings.chestRateFact,
+      ChestRewardType.accessoryBase: AppStrings.chestRateAccessoryBase,
+      ChestRewardType.accessoryColor: AppStrings.chestRateAccessoryColor,
+    };
+    showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text(AppStrings.chestRatesTitle),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            for (final entry in chestDropRates.entries)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 4),
+                child: Text(
+                  '${labels[entry.key]}: ${_percentLabel(entry.value)}',
+                ),
+              ),
+            const SizedBox(height: 8),
+            Text(
+              AppStrings.chestRatesNote,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: const Text('Tutup'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  static String _percentLabel(double fraction) {
+    final percent = fraction * 100;
+    if (percent == percent.roundToDouble()) return '${percent.round()}%';
+    return '${percent.toStringAsFixed(1).replaceAll('.', ',')}%';
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -121,6 +176,13 @@ class _QuestsScreenState extends ConsumerState<QuestsScreen> {
                               ? theme.colorScheme.onSurfaceVariant
                               : null,
                         ),
+                      ),
+                      IconButton(
+                        key: const Key('chest-rates'),
+                        tooltip: AppStrings.chestRatesTitle,
+                        icon: const Icon(Icons.help_outline, size: 20),
+                        color: theme.colorScheme.onSurfaceVariant,
+                        onPressed: _showDropRates,
                       ),
                       if (chestLocked) ...[
                         const Spacer(),

@@ -3,7 +3,27 @@ import 'dart:math' as math;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:terumbu_kita/core/utils/chest.dart';
 import 'package:terumbu_kita/core/utils/game_logic.dart';
+import 'package:terumbu_kita/data/models/collection.dart';
 import 'package:terumbu_kita/data/models/progress.dart';
+
+/// Random tertutup: nextDouble selalu [next], nextInt selalu 0 (pilihan
+/// kandidat/warna pertama) agar tiap bucket undian teruji pasti.
+class _SealedRandom implements math.Random {
+  _SealedRandom(this.next);
+  final double next;
+
+  @override
+  double nextDouble() => next;
+
+  @override
+  int nextInt(int max) => 0;
+
+  @override
+  bool nextBool() => next >= 0.5;
+
+  @override
+  noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
 
 void main() {
   group('applyXp (level-up berantai, spec.md §7.2)', () {
@@ -79,17 +99,83 @@ void main() {
       );
     });
 
+    test('tabel peluang di UI menjumlah 100%', () {
+      expect(chestDropRates.values.reduce((a, b) => a + b), closeTo(1.0, 1e-9));
+      expect(chestDropRates[ChestRewardType.xp], 0.40);
+      expect(chestDropRates[ChestRewardType.accessoryBase], 0.075);
+      expect(chestDropRates[ChestRewardType.accessoryColor], 0.15);
+    });
+
     test('undian dengan seed menghasilkan distribusi berbobot', () {
       final rng = math.Random(42);
+      final collection = Collection(
+        animalsOwned: ['udang', 'nemo', 'bluetang'],
+        accessoriesOwned: ['udang:0:kuning'],
+      );
       final counts = <ChestRewardType, int>{};
       for (var i = 0; i < 1000; i++) {
-        final reward = pickChestReward(rng);
+        final reward = pickChestReward(rng, collection: collection);
         counts[reward.type] = (counts[reward.type] ?? 0) + 1;
       }
-      expect(counts[ChestRewardType.xp], greaterThan(400));
-      expect(counts[ChestRewardType.freeze], greaterThan(120));
-      expect(counts[ChestRewardType.decoration], greaterThan(80));
-      expect(counts[ChestRewardType.fact], greaterThan(80));
+      // Collection statis: kedua slot aksesoris selalu bisa keluar.
+      expect(counts[ChestRewardType.xp], greaterThan(330));
+      expect(counts[ChestRewardType.freeze], greaterThan(110));
+      expect(counts[ChestRewardType.decoration], greaterThan(70));
+      expect(counts[ChestRewardType.fact], greaterThan(90));
+      expect(counts[ChestRewardType.accessoryBase], greaterThan(40));
+      expect(counts[ChestRewardType.accessoryColor], greaterThan(100));
+      expect(counts.values.reduce((a, b) => a + b), 1000);
+    });
+
+    test('setiap bucket sesuai tabel; slot aksesoris penuh jatuh ke XP 25', () {
+      final stocked = Collection(
+        animalsOwned: ['udang'],
+        accessoriesOwned: ['udang:0:kuning'],
+      );
+      expect(
+        pickChestReward(_SealedRandom(0.30), collection: stocked).type,
+        ChestRewardType.xp,
+      );
+      final baseDrop = pickChestReward(
+        _SealedRandom(0.41),
+        collection: stocked,
+      );
+      expect(baseDrop.type, ChestRewardType.accessoryBase);
+      expect(baseDrop.accessoryKey, 'udang:3:kuning');
+
+      final colorDrop = pickChestReward(
+        _SealedRandom(0.50),
+        collection: stocked,
+      );
+      expect(colorDrop.type, ChestRewardType.accessoryColor);
+      expect(colorDrop.accessoryKey, 'udang:0:biru');
+
+      expect(
+        pickChestReward(_SealedRandom(0.70), collection: stocked).type,
+        ChestRewardType.freeze,
+      );
+      expect(
+        pickChestReward(_SealedRandom(0.80), collection: stocked).type,
+        ChestRewardType.decoration,
+      );
+      expect(
+        pickChestReward(_SealedRandom(0.90), collection: stocked).type,
+        ChestRewardType.fact,
+      );
+
+      // Koleksi kosong: tak ada hewan → base & warna mustahil → XP 25.
+      final fallback = pickChestReward(
+        _SealedRandom(0.41),
+        collection: const Collection(),
+      );
+      expect(fallback.type, ChestRewardType.xp);
+      expect(fallback.value, 25);
+      final colorFallback = pickChestReward(
+        _SealedRandom(0.50),
+        collection: const Collection(),
+      );
+      expect(colorFallback.type, ChestRewardType.xp);
+      expect(colorFallback.value, 25);
     });
 
     test('freeze tidak melebihi maks 2', () {

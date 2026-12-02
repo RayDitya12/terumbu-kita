@@ -429,6 +429,34 @@ class CollectionNotifier extends Notifier<Collection> {
     await _repository.saveCollection(state);
   }
 
+  /// Simpan hasil drop chest (base baru atau warna baru); otomatis terpasang
+  /// bila slot visual hewan masih kosong.
+  Future<void> addChestDrop(String key) async {
+    if (state.accessoriesOwned.contains(key)) return;
+    state = autoEquipGrant(
+      state.copyWith(
+        accessoriesOwned: {...state.accessoriesOwned, key}.toList(),
+      ),
+      key,
+    );
+    await _repository.saveCollection(state);
+  }
+
+  /// Pasang/lepas aksesoris dari layar koleksi; hanya key milik sendiri.
+  Future<void> equip(String key) async {
+    if (!state.accessoriesOwned.contains(key) || state.equipped.contains(key)) {
+      return;
+    }
+    state = equipAccessory(state, key);
+    await _repository.saveCollection(state);
+  }
+
+  Future<void> unequip(String key) async {
+    if (!state.equipped.contains(key)) return;
+    state = unequipAccessory(state, key);
+    await _repository.saveCollection(state);
+  }
+
   Future<void> addDecoration(String decorationId) async {
     if (state.decorationsOwned.contains(decorationId)) return;
     state = state.copyWith(
@@ -511,7 +539,10 @@ class QuestsNotifier extends Notifier<List<Quest>> {
     )) {
       return null;
     }
-    final reward = pickChestReward(rng ?? math.Random());
+    final reward = pickChestReward(
+      rng ?? math.Random(),
+      collection: ref.read(collectionProvider),
+    );
     await ref
         .read(settingsProvider.notifier)
         .update(settings.copyWith(lastChestDate: Clock.dateOnly(today)));
@@ -577,6 +608,13 @@ class GameOrchestrator {
             .addDecoration('deco_${reward.value}');
       case ChestRewardType.fact:
         break; // fakta ditampilkan di UI, tidak perlu disimpan.
+      case ChestRewardType.accessoryBase:
+      case ChestRewardType.accessoryColor:
+        if (reward.accessoryKey != null) {
+          await _ref
+              .read(collectionProvider.notifier)
+              .addChestDrop(reward.accessoryKey!);
+        }
     }
     return reward;
   }
