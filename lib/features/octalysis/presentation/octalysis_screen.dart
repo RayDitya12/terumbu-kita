@@ -21,8 +21,11 @@ class OctalysisScreen extends StatelessWidget {
     'CD8 Avoidance',
   ];
 
-  // ASUMSI: target radar spec.md §4.2 (White Hat dominan, Black Hat rendah).
-  static const _values = [8.0, 9.0, 7.0, 8.0, 6.0, 4.0, 6.0, 3.0];
+  // Target desain radar spec.md §4.2 (White Hat dominan, Black Hat rendah).
+  static const _target = [8.0, 8.0, 6.0, 8.0, 7.0, 4.0, 5.0, 5.0];
+
+  // Capaian saat ini = penilaian tim, bukan angka yang diukur dari aplikasi.
+  static const _achieved = [8.0, 9.0, 7.0, 8.0, 6.0, 4.0, 6.0, 3.0];
 
   @override
   Widget build(BuildContext context) {
@@ -44,13 +47,22 @@ class OctalysisScreen extends StatelessWidget {
             child: RadarChart(
               RadarChartData(
                 radarShape: RadarShape.polygon,
+                // R-07 (spec §14): dua seri — target desain vs penilaian tim.
                 dataSets: [
                   RadarDataSet(
                     dataEntries: [
-                      for (final v in _values) RadarEntry(value: v),
+                      for (final v in _target) RadarEntry(value: v),
                     ],
-                    fillColor: AppColors.teal.withValues(alpha: 0.35),
+                    fillColor: AppColors.teal.withValues(alpha: 0.25),
                     borderColor: AppColors.teal,
+                    entryRadius: 4,
+                  ),
+                  RadarDataSet(
+                    dataEntries: [
+                      for (final v in _achieved) RadarEntry(value: v),
+                    ],
+                    fillColor: AppColors.coral.withValues(alpha: 0.20),
+                    borderColor: AppColors.coralInk,
                     entryRadius: 4,
                   ),
                 ],
@@ -59,6 +71,20 @@ class OctalysisScreen extends StatelessWidget {
                 tickCount: 4,
               ),
             ),
+          ),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              _LegendDot(
+                color: AppColors.teal,
+                label: AppStrings.octalysisLegendTarget,
+              ),
+              const SizedBox(width: 16),
+              _LegendDot(
+                color: AppColors.coralInk,
+                label: AppStrings.octalysisLegendAchieved,
+              ),
+            ],
           ),
           const SizedBox(height: 16),
           Card(
@@ -90,4 +116,25 @@ class OctalysisScreen extends StatelessWidget {
       ),
     );
   }
+}
+
+class _LegendDot extends StatelessWidget {
+  const _LegendDot({required this.color, required this.label});
+
+  final Color color;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Container(
+        width: 12,
+        height: 12,
+        decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+      ),
+      const SizedBox(width: 6),
+      Text(label, style: Theme.of(context).textTheme.labelMedium),
+    ],
+  );
 }
