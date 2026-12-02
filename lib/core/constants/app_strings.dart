@@ -131,12 +131,6 @@ abstract final class AppStrings {
       'Mulai sekarang, setiap aksi bebas plastik akan menumbuhkannya.';
   static const winReefBornCta = 'Ayo mulai';
 
-  // Placeholder layar yang belum dibangun (spec.md §12).
-  static const placeholderCommunity =
-      'Leaderboard & tim (mock) dibangun di Tahap 5.';
-  static const placeholderProfile =
-      'Profil, Demo Mode, dan reset data dibangun di Tahap 5.';
-
   // Quest harian & Mystery Chest (spec.md §6.1 layar 5).
   static const questTitle = 'Misi Harian';
   static const questDailyLoading = 'Misi harian hari ini';
