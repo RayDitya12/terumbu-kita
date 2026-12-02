@@ -89,6 +89,15 @@ class _ReefSceneState extends ConsumerState<ReefScene>
     }
   }
 
+  /// Muat ulang shader saat resume dari background: beberapa GPU membuang
+  /// program yang dipegang aplikasi, dan memakainya lagi bisa gagal.
+  Future<void> _reloadShader() async {
+    if (_quality == EffectQuality.minimal) return;
+    _program = null;
+    _visual.mutate(() => _visual.causticsProgram = null);
+    await _loadShader();
+  }
+
   ui.FragmentProgram? get _effectiveProgram =>
       VisualConfig.shaderFor(_quality) ? _program : null;
 
@@ -122,6 +131,9 @@ class _ReefSceneState extends ConsumerState<ReefScene>
     _pausedByLifecycle =
         state != AppLifecycleState.resumed &&
         state != AppLifecycleState.inactive;
+    if (state == AppLifecycleState.resumed && _program != null) {
+      _reloadShader();
+    }
     _syncController();
   }
 
