@@ -12,6 +12,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/utils/game_logic.dart';
+import '../../../core/utils/sound.dart';
 
 /// Catat Aksi (spec.md §6.1 layar 4).
 /// CD2: umpan balik instan; CD3: kebiasaan fokus pengguna direkomendasikan
@@ -59,11 +60,17 @@ class _LogActionScreenState extends ConsumerState<LogActionScreen> {
     setState(() => _saving = false);
     if (outcome == null) {
       // Jenis sudah tercatat hari ini (proteksi ganda, spec §7.2 Unit A).
+      await const SoundService().play(Sfx.error);
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text(AppStrings.logActionAlreadyLogged)),
       );
       return;
     }
+    const sound = SoundService();
+    sound.play(Sfx.action);
+    if (outcome.leveledUp) sound.play(Sfx.levelUp);
+    if (!outcome.streakGrant.isEmpty) sound.play(Sfx.streak);
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -77,6 +84,8 @@ class _LogActionScreenState extends ConsumerState<LogActionScreen> {
 
   Future<void> _cancelLast() async {
     final done = await ref.read(gameOrchestratorProvider).cancelLastAction();
+    if (!mounted) return;
+    if (done) await const SoundService().play(Sfx.error);
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
