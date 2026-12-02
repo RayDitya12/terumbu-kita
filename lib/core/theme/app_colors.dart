@@ -30,6 +30,9 @@ abstract final class AppColors {
   // Latar kartu pada varian tema gelap.
   static const Color darkCard = Color(0xFF0F4452);
 
+  // Putaran warna avatar leaderboard (R-15): tiap peringkat beda warna.
+  static const List<Color> avatarPalette = [teal, seaGreen, inkSoft, deepOcean];
+
   // Cahaya glow splash (dipindah dari hardcode).
   static const Color splashGlow = Color(0x6629E6FF);
 

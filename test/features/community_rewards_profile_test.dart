@@ -60,6 +60,17 @@ void main() {
       tester.getTopLeft(find.text('Rani')).dy,
       lessThan(tester.getTopLeft(find.text('Dina')).dy),
     );
+
+    // R-15: nomor peringkat tampil dan pembeda visual tiap peringkat.
+    expect(find.byKey(const Key('rank-1')), findsOneWidget);
+    expect(find.byKey(const Key('rank-2')), findsOneWidget);
+    expect(find.text('1'), findsWidgets);
+    Color badgeColor(String key) =>
+        (tester.widget<Container>(find.byKey(Key(key))).decoration!
+                as BoxDecoration)
+            .color!;
+
+    expect(badgeColor('rank-1'), isNot(badgeColor('rank-2')));
   });
 
   testWidgets('baris kamu turun ke bawah saat XP lebih kecil (R-01)', (
