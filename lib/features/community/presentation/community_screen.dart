@@ -69,14 +69,12 @@ class CommunityScreen extends ConsumerWidget {
               ),
               const SizedBox(height: 12),
               _SectionTitle(AppStrings.communityLeaderboard),
-              for (final row in rows)
+              for (var i = 0; i < rows.length; i++)
                 ListTile(
-                  tileColor: row.isYou ? AppColors.seaTint : null,
-                  leading: CircleAvatar(
-                    child: Text(row.entry.name.characters.first),
-                  ),
-                  title: Text(row.entry.name),
-                  subtitle: row.isYou
+                  tileColor: rows[i].isYou ? AppColors.seaTint : null,
+                  leading: _RankAvatar(rank: i + 1, entry: rows[i].entry),
+                  title: Text(rows[i].entry.name),
+                  subtitle: rows[i].isYou
                       ? Text(
                           AppStrings.communityYouBadge,
                           style: theme.textTheme.labelSmall?.copyWith(
@@ -85,7 +83,7 @@ class CommunityScreen extends ConsumerWidget {
                           ),
                         )
                       : null,
-                  trailing: Text('${row.entry.xp} XP'),
+                  trailing: Text('${rows[i].entry.xp} XP'),
                 ),
               const SizedBox(height: 12),
               _SectionTitle(AppStrings.communityTeams),
@@ -123,6 +121,63 @@ class CommunityScreen extends ConsumerWidget {
       ),
     );
   }
+}
+
+/// Avatar + nomor peringkat (R-15, spec §14): warna avatar berputar per
+/// peringkat dan lencana angka membedakan tiga besar tanpa warna saja.
+class _RankAvatar extends StatelessWidget {
+  const _RankAvatar({required this.rank, required this.entry});
+
+  final int rank;
+  final LeaderboardEntry entry;
+
+  Color get _badgeColor => switch (rank) {
+    1 => AppColors.sunYellow,
+    2 => AppColors.seaGreen,
+    3 => AppColors.coral,
+    _ => AppColors.inkSoft,
+  };
+
+  Color get _badgeTextColor => rank == 1 ? AppColors.ink : AppColors.foam;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    width: 46,
+    height: 46,
+    child: Stack(
+      clipBehavior: Clip.none,
+      children: [
+        CircleAvatar(
+          backgroundColor: AppColors
+              .avatarPalette[(rank - 1) % AppColors.avatarPalette.length],
+          child: Text(
+            entry.name.characters.first,
+            style: const TextStyle(color: AppColors.foam),
+          ),
+        ),
+        Positioned(
+          bottom: 0,
+          right: 0,
+          child: Container(
+            key: Key('rank-$rank'),
+            padding: const EdgeInsets.all(3),
+            decoration: BoxDecoration(
+              color: _badgeColor,
+              shape: BoxShape.circle,
+            ),
+            child: Text(
+              '$rank',
+              style: TextStyle(
+                fontSize: 9,
+                fontWeight: FontWeight.w800,
+                color: _badgeTextColor,
+              ),
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
 }
 
 /// Satu baris leaderboard: entri mock atau baris pengguna ("kamu", R-01).
