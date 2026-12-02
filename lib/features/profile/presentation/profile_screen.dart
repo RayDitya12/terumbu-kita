@@ -242,6 +242,36 @@ class ProfileScreen extends ConsumerWidget {
                           foregroundColor: AppColors.ink,
                         ),
                         onPressed: () async {
+                          // R-02 (spec §14): reset butuh konfirmasi eksplisit;
+                          // dialog menyebut offset Demo Mode yang ikut hilang.
+                          final confirmed = await showDialog<bool>(
+                            context: context,
+                            builder: (dialogContext) => AlertDialog(
+                              title: const Text(
+                                AppStrings.demoResetConfirmTitle,
+                              ),
+                              content: const Text(
+                                AppStrings.demoResetConfirmBody,
+                              ),
+                              actions: [
+                                TextButton(
+                                  onPressed: () =>
+                                      Navigator.pop(dialogContext, false),
+                                  child: const Text(
+                                    AppStrings.demoResetConfirmNo,
+                                  ),
+                                ),
+                                FilledButton(
+                                  onPressed: () =>
+                                      Navigator.pop(dialogContext, true),
+                                  child: const Text(
+                                    AppStrings.demoResetConfirmYes,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          );
+                          if (confirmed != true || !context.mounted) return;
                           await ref.read(progressProvider.notifier).resetAll();
                           if (context.mounted) context.go('/splash');
                         },
