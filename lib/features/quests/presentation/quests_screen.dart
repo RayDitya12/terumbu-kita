@@ -84,7 +84,12 @@ class _QuestsScreenState extends ConsumerState<QuestsScreen> {
     return Scaffold(
       appBar: SeaAppBar(title: AppStrings.questTitle),
       body: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.fromLTRB(
+          16,
+          SeaAppBar.contentTopPadding,
+          16,
+          16,
+        ),
         children: [
           _DailyQuestCard(daily: daily),
           const SizedBox(height: 12),

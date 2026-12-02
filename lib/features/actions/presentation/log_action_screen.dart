@@ -102,7 +102,12 @@ class _LogActionScreenState extends ConsumerState<LogActionScreen> {
       appBar: SeaAppBar(title: AppStrings.homeLogAction),
       body: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+          padding: const EdgeInsets.fromLTRB(
+            16,
+            SeaAppBar.contentTopPadding,
+            16,
+            16,
+          ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
