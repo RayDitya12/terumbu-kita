@@ -9,19 +9,56 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/streak_rewards.dart';
 import '../../../shared/widgets/companion_art.dart';
+import '../../../shared/widgets/reward_banner.dart';
 
 /// Koleksi pengguna (spec.md §6.1 layar 8): spesies, dekorasi, badge.
 /// CD4: rasa memiliki; spesies terbuka bertahap lewat total aksi.
-class CollectionScreen extends ConsumerWidget {
+/// T-02 (spec §15): layar tujuan banner reward — item hadiah terbaru diberi
+/// penanda (pil NEW / glow / titik merah) dan halaman meng-scrol otomatis
+/// ke jangkar yang dibuka lewat panah banner.
+class CollectionScreen extends ConsumerStatefulWidget {
   const CollectionScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<CollectionScreen> createState() => _CollectionScreenState();
+}
+
+class _CollectionScreenState extends ConsumerState<CollectionScreen> {
+  String? _pendingFocus;
+
+  @override
+  void initState() {
+    super.initState();
+    _pendingFocus = ref.read(rewardFocusProvider);
+    if (_pendingFocus != null) {
+      // Tulis-ulang provider tidak boleh terjadi saat pohon widget masih
+      // dibangun; jadwalkan ke post-frame (clear + scroll).
+      WidgetsBinding.instance.addPostFrameCallback((_) => _scrollToPrize());
+    }
+  }
+
+  void _scrollToPrize() {
+    final id = _pendingFocus;
+    if (id == null || !mounted) return;
+    ref.read(rewardFocusProvider.notifier).set(null);
+    final anchor = GlobalObjectKey('reward-anchor-$id').currentContext;
+    if (anchor == null) return;
+    Scrollable.ensureVisible(
+      anchor,
+      alignment: 0.3,
+      duration: const Duration(milliseconds: 350),
+      curve: Curves.easeOut,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final species = ref.watch(speciesProvider);
     final totalActions = ref.watch(progressProvider).totalActions;
     final collection = ref.watch(collectionProvider);
     final profile = ref.watch(profileProvider);
+    final marks = ref.watch(rewardMarksProvider);
 
     return Scaffold(
       appBar: SeaAppBar(title: AppStrings.collectionTitle),
@@ -54,8 +91,12 @@ class CollectionScreen extends ConsumerWidget {
               ],
             ),
             const SizedBox(height: 16),
-            _SectionTitle(AppStrings.collectionDecorations),
+            _SectionTitle(
+              AppStrings.collectionDecorations,
+              marked: marks.contains('dekorasi'),
+            ),
             Text(
+              key: const GlobalObjectKey('reward-anchor-dekorasi'),
               '${collection.decorationsOwned.length} dekorasi tersimpan '
               '(dari Mystery Chest).',
               style: theme.textTheme.bodyMedium,
@@ -72,6 +113,8 @@ class CollectionScreen extends ConsumerWidget {
                 equippedKeys: collection.equipped
                     .where((key) => key.startsWith('${companion.id}:'))
                     .toList(),
+                markedKeys: marks,
+                showNew: marks.contains('animal-${companion.id}'),
                 onEquip: (key) =>
                     ref.read(collectionProvider.notifier).equip(key),
                 onUnequip: (key) =>
@@ -91,12 +134,11 @@ class CollectionScreen extends ConsumerWidget {
               runSpacing: 10,
               children: [
                 for (final id in collection.badges)
-                  Chip(
-                    avatar: Icon(
-                      Icons.workspace_premium,
-                      color: AppTheme.coralText(theme.brightness),
-                    ),
-                    label: Text(AppStrings.badgeNames[id] ?? id),
+                  _BadgeChip(
+                    badgeId: id,
+                    label: AppStrings.badgeNames[id] ?? id,
+                    marked: marks.contains('badge-$id'),
+                    accent: AppTheme.coralText(theme.brightness),
                   ),
               ],
             ),
@@ -108,19 +150,53 @@ class CollectionScreen extends ConsumerWidget {
 }
 
 class _SectionTitle extends StatelessWidget {
-  const _SectionTitle(this.text);
+  const _SectionTitle(this.text, {this.marked = false});
 
   final String text;
 
+  /// Titik merah T-02: bagian ini baru saja kebagian hadiah.
+  final bool marked;
+
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 8),
-    child: Text(
+  Widget build(BuildContext context) {
+    final title = Text(
       text,
       style: Theme.of(context).textTheme.titleMedium
           ?.copyWith(fontWeight: FontWeight.w800),
-    ),
-  );
+    );
+    final row = marked
+        ? Row(children: [title, const SizedBox(width: 8), const NewMarkPill()])
+        : title;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: marked ? NewDotMark(child: row) : row,
+    );
+  }
+}
+
+/// Chip badge; titik merah + jangkar scroll saat badge baru saja dibuka.
+class _BadgeChip extends StatelessWidget {
+  const _BadgeChip({
+    required this.badgeId,
+    required this.label,
+    required this.marked,
+    required this.accent,
+  });
+
+  final String badgeId;
+  final String label;
+  final bool marked;
+  final Color accent;
+
+  @override
+  Widget build(BuildContext context) {
+    final chip = Chip(
+      key: GlobalObjectKey('reward-anchor-badge-$badgeId'),
+      avatar: Icon(Icons.workspace_premium, color: accent),
+      label: Text(label),
+    );
+    return marked ? NewDotMark(child: chip) : chip;
+  }
 }
 
 /// Ubin satu hewan pendamping: terkunci, terbuka (dengan 8 slot base —
@@ -136,6 +212,8 @@ class _CompanionTile extends StatelessWidget {
     required this.onUnequip,
     required this.isAvatar,
     required this.onMakeAvatar,
+    this.markedKeys = const {},
+    this.showNew = false,
   });
 
   final CompanionDef companion;
@@ -147,10 +225,17 @@ class _CompanionTile extends StatelessWidget {
   final bool isAvatar;
   final VoidCallback onMakeAvatar;
 
+  /// Key aksesoris hadiah baru (T-02) → chip-nya diberi glow.
+  final Set<String> markedKeys;
+
+  /// Hewan ini hadiah baru (T-02) → pil NEW di samping nama.
+  final bool showNew;
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Container(
+      key: GlobalObjectKey('reward-anchor-animal-${companion.id}'),
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
@@ -172,15 +257,15 @@ class _CompanionTile extends StatelessWidget {
               else
                 const Icon(Icons.lock_outline),
               const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  companion.name,
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    fontWeight: FontWeight.w700,
-                    color: owned ? AppColors.ink : null,
-                  ),
+              Text(
+                companion.name,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  fontWeight: FontWeight.w700,
+                  color: owned ? AppColors.ink : null,
                 ),
               ),
+              if (showNew) ...[const SizedBox(width: 8), const NewMarkPill()],
+              const Spacer(),
               if (owned && !isAvatar)
                 TextButton(
                   key: ValueKey('companion-avatar-${companion.id}'),
@@ -249,29 +334,49 @@ class _CompanionTile extends StatelessWidget {
     }
     return [
       for (final key in variants)
-        ActionChip(
-          key: ValueKey('equip-$key'),
-          visualDensity: VisualDensity.compact,
-          onPressed: equippedKeys.contains(key)
-              ? () => onUnequip(key)
-              : () => onEquip(key),
-          avatar: equippedKeys.contains(key)
-              ? Icon(
-                  Icons.check_circle,
-                  size: 16,
-                  color: Color(accessoryColorOf(key)?.argb ?? 0xFF888888),
-                )
-              : Container(
-                  width: 12,
-                  height: 12,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: Color(accessoryColorOf(key)?.argb ?? 0xFF888888),
-                  ),
+        markedKeys.contains(key)
+            // T-02: glow kuning di sekitar chip aksesoris/warna hadiah baru.
+            ? DecoratedBox(
+                key: GlobalObjectKey('reward-anchor-$key'),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(22),
+                  boxShadow: [
+                    BoxShadow(
+                      color: AppColors.sunYellow.withValues(alpha: 0.95),
+                      blurRadius: 10,
+                      spreadRadius: 1.5,
+                    ),
+                  ],
                 ),
-          label: Text(accessoryLabel(key)),
-        ),
+                child: _chip(key),
+              )
+            : _chip(key),
     ];
+  }
+
+  ActionChip _chip(String key) {
+    return ActionChip(
+      key: ValueKey('equip-$key'),
+      visualDensity: VisualDensity.compact,
+      onPressed: equippedKeys.contains(key)
+          ? () => onUnequip(key)
+          : () => onEquip(key),
+      avatar: equippedKeys.contains(key)
+          ? Icon(
+              Icons.check_circle,
+              size: 16,
+              color: Color(accessoryColorOf(key)?.argb ?? 0xFF888888),
+            )
+          : Container(
+              width: 12,
+              height: 12,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: Color(accessoryColorOf(key)?.argb ?? 0xFF888888),
+              ),
+            ),
+      label: Text(accessoryLabel(key)),
+    );
   }
 }
 

@@ -69,6 +69,13 @@ Status kolom: `belum` = belum ada kode, `sebagian` = ada tapi belum lengkap, `ja
 - **Setelan "Kualitas efek: Penuh / Hemat"** di Profil (dekat Demo Mode), tersimpan lokal, default Penuh. Hemat = fallback caustics + separuh gelembung.
 - Verifikasi di emulator saja (keputusan pengguna); FPS emulator tidak mewakili HP asli — dicatat jujur di laporan.
 
+## Revisi v0.3 Tahap 2 — banner reward global (spec §15 T-02, 2026-12-03)
+- **Banner global** di atas semua layar (`shared/widgets/reward_banner.dart`, dipasang di `MaterialApp.router.builder`): SETIAP hadiah memicu baris "Kamu mendapatkan X" — hewan/aksesoris streak, base/warna aksesoris chest, badge, streak freeze, bonus XP (quest, chest, mini-game). Hadiah streak yang dulu hanya teks kecil di Win-State kini selalu terumumkan. (CD2: pencapaian tidak lewat tanpa terlihat; CD4: panah langsung mengajak melihat koleksi.)
+- **Panah kanan** membuka halaman terkait + auto-scroll ke item: Koleksi (jangkar `GlobalObjectKey` + `Scrollable.ensureVisible`) atau tab Home untuk freeze; **silang kiri** menutup tanpa pindah. Antrean FIFO satu-item-sekaligus dengan penghitung "+N" — banner tidak punya auto-hide agar hadiah tak hilang diam-diam.
+- **Penanda baru** (sepanjang sesi): pil "NEW" pada tile hewan dan judul Dekorasi, glow kuning pada chip warna/aksesoris, titik merah pada chip badge dan judul Dekorasi. "Batalkan aksi" menarik kembali pengumuman + penanda hadiah yang di-undo; hadiah quest yang terlanjur dibayar tidak ditarik (spec §7.2 Unit A).
+- **SFX** pindah ke banner: satu suara per hadiah yang tampil (DoD §15.3 "terlihat dan terdengar"); SFX `streak` ganda di layar Catat Aksi dihapus. Suara final di-redesign tahap 7 (T-16).
+- Data contoh Demo Mode tidak membanjiri banner (grant batch tanpa pengumuman per item).
+
 ## Catatan
 - Black Hat (CD6–8) tidak boleh menghukum: pesan kehilangan bernada ajakan, streak freeze selalu tersedia maks 2.
 - Teks UI: `lib/core/constants/app_strings.dart`; angka game: `lib/core/constants/game_rules.dart`; angka dampak: `lib/core/constants/impact_constants.dart` (asumsi, perlu sumber).

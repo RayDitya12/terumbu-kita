@@ -43,6 +43,10 @@ class _QuestsScreenState extends ConsumerState<QuestsScreen> {
       barrierDismissible: false,
       builder: (_) => ChestRevealDialog(reward: reward),
     );
+    if (!mounted) return;
+    // T-02 (spec §15): banner global menyusul setelah reveal selesai,
+    // tidak menimpa animasi chest.
+    ref.read(gameOrchestratorProvider).announceChestReward(reward);
   }
 
   void _showDropRates() {

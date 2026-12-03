@@ -21,6 +21,7 @@ import 'features/profile/presentation/profile_screen.dart';
 import 'features/quests/presentation/quests_screen.dart';
 import 'features/rewards/presentation/rewards_screen.dart';
 import 'shared/widgets/app_shell.dart';
+import 'shared/widgets/reward_banner.dart';
 
 final _rootNavigatorKey = GlobalKey<NavigatorState>();
 
@@ -118,6 +119,27 @@ class TerumbuApp extends ConsumerWidget {
       // preferensi sistem agar QA deterministik.
       theme: AppTheme.forVariant(kTerumbuThemeVariant),
       routerConfig: ref.watch(routerProvider),
+      // T-02 (spec §15): banner reward global di atas semua rute, termasuk
+      // dialog dan bottom sheet. Navigasi panah lewat GoRouter pada context
+      // Navigator akar — context builder MaterialApp berada di atas Router.
+      builder: (context, child) => Stack(
+        fit: StackFit.expand,
+        children: [
+          child!,
+          RewardBannerOverlay(
+            navigate: (route, {required replace}) {
+              final navigatorContext = _rootNavigatorKey.currentContext;
+              if (navigatorContext == null) return;
+              final router = GoRouter.of(navigatorContext);
+              if (replace) {
+                router.go(route);
+              } else {
+                router.push(route);
+              }
+            },
+          ),
+        ],
+      ),
     );
   }
 }

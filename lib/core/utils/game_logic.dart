@@ -96,6 +96,14 @@ class ActionOutcome {
   /// Hadiah hewan/aksesoris streak hari ini (kosong bila streak tak naik
   /// atau pemanggil tidak menyuntik [Collection] + [math.Random]).
   final StreakGrant streakGrant;
+
+  /// Badge yang lahir dari aksi ini (Win-State #2/#3) — dipakai Collection
+  /// maupun banner reward T-02 agar daftarnya tidak ditulis dua kali.
+  List<String> get addedBadges => [
+    if (firstAction) 'penyelam_baru',
+    if (streakMilestone != null) 'streak_$streakMilestone',
+    if (stageUp != null) 'stage_${stageUp!.name}',
+  ];
 }
 
 /// Hasil penambahan XP bonus (mis. dari Daily Quest) ke progress.
