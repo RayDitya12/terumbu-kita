@@ -498,17 +498,13 @@ class QuestsNotifier extends Notifier<List<Quest>> {
     return null;
   }
 
-  /// Progres hari [day] dihitung ulang dari log (bukan delta), sesuai
-  /// jenis quest yang berotasi (spec.md §7.2 Unit A).
+  /// Progres hari [day] dihitung ulang dari log (bukan delta): jumlah
+  /// aksi yang tercatat pada hari itu (spec.md §15 T-07, quest statis).
   int _progressFromLogs(DateTime day) {
     final logs = ref.read(actionLogsProvider);
-    return switch (dailyQuestKind(day)) {
-      DailyQuestKind.count =>
-        logs
-            .where((l) => Clock.dateOnly(l.timestamp) == Clock.dateOnly(day))
-            .length,
-      DailyQuestKind.variety => newTypeCountToday(logs, day),
-    };
+    return logs
+        .where((l) => Clock.dateOnly(l.timestamp) == Clock.dateOnly(day))
+        .length;
   }
 
   /// Pastikan quest harian hari [day] ada, lalu sinkronkan progresnya

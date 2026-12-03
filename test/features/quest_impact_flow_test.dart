@@ -3,9 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:terumbu_kita/core/constants/app_strings.dart';
-import 'package:terumbu_kita/core/providers.dart';
 import 'package:terumbu_kita/core/constants/game_rules.dart';
-import 'package:terumbu_kita/core/utils/game_logic.dart';
+import 'package:terumbu_kita/core/providers.dart';
 import 'package:terumbu_kita/data/models/action_log.dart';
 import 'package:terumbu_kita/data/models/user_profile.dart';
 
@@ -46,7 +45,7 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('3 aksi menyelesaikan daily quest (rotasi) dan membuka chest', (
+  testWidgets('3 aksi menyelesaikan daily quest statis dan membuka chest', (
     tester,
   ) async {
     await pumpTerumbuApp(tester, profile: profile);
@@ -55,10 +54,16 @@ void main() {
     await tester.tap(find.text(AppStrings.navQuest));
     await tester.pumpAndSettle();
 
-    // Quest hari ini (count atau variety) keduanya tercapai oleh 3 jenis
-    // baru: count 3/3, variety 3→min(2)=2/2.
+    // T-07 (spec §15): syarat seragam tiap hari — minimal 2 aksi.
     expect(find.text(AppStrings.questCompleted), findsOneWidget);
+    expect(find.text(AppStrings.questDailyToday), findsOneWidget);
     await tester.tap(find.text(AppStrings.chestOpen));
+    await tester.pumpAndSettle();
+
+    // T-08 (spec §15): animasi tidak auto-play — dialog menunggu klik.
+    expect(find.text(AppStrings.chestRewardTitle), findsNothing);
+    expect(find.text(AppStrings.chestTapToOpen), findsOneWidget);
+    await tester.tap(find.byKey(const Key('chest-reveal-box')));
     await tester.pumpAndSettle();
 
     expect(find.text(AppStrings.chestRewardTitle), findsOneWidget);
@@ -89,7 +94,7 @@ void main() {
     expect(find.text(AppStrings.chestRatesTitle), findsNothing);
   });
 
-  testWidgets('animasi reveal chest tampil lalu Simpan menutup dialog', (
+  testWidgets('klik pertama memulai animasi, Simpan menutup dialog', (
     tester,
   ) async {
     await pumpTerumbuApp(tester, profile: profile);
@@ -97,8 +102,15 @@ void main() {
     await tester.tap(find.text(AppStrings.navQuest));
     await tester.pumpAndSettle();
     await tester.tap(find.text(AppStrings.chestOpen));
-    // Catatan: helper mengaktifkan disableAnimations, jadi animasi reveal
-    // langsung ke frame akhir saat settle.
+    await tester.pumpAndSettle();
+
+    // Sebelum klik pertama: hadiah tersembunyi, petunjuk buka tampil.
+    expect(find.text(AppStrings.chestRewardTitle), findsNothing);
+    expect(find.byKey(const Key('chest-reveal-confirm')), findsNothing);
+
+    // Catatan: helper mengaktifkan disableAnimations, jadi klik pertama
+    // langsung ke frame akhir reveal.
+    await tester.tap(find.byKey(const Key('chest-reveal-box')));
     await tester.pumpAndSettle();
     expect(find.text(AppStrings.chestRewardTitle), findsOneWidget);
     expect(find.byIcon(Icons.card_giftcard), findsWidgets);
@@ -107,7 +119,7 @@ void main() {
     expect(find.text(AppStrings.chestRewardTitle), findsNothing);
   });
 
-  testWidgets('animasi chest 3 detik dapat dilewati dengan tap', (
+  testWidgets('animasi 3 detik: klik kedua melewati, klik ketiga menutup', (
     tester,
   ) async {
     await pumpTerumbuApp(tester, profile: profile);
@@ -121,24 +133,30 @@ void main() {
         const FakeAccessibilityFeatures();
     await tester.tap(find.text(AppStrings.chestOpen));
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 300));
 
     final dialog = find.byType(Dialog);
     expect(dialog, findsOneWidget);
+    // Belum berjalan: petunjuk buka, bukan petunjuk lewati.
+    expect(find.text(AppStrings.chestTapToOpen), findsOneWidget);
+    expect(find.text(AppStrings.chestTapToSkip), findsNothing);
+
+    // Klik pertama pada chest → animasi berjalan.
+    await tester.tap(find.byKey(const Key('chest-reveal-box')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
     expect(find.text(AppStrings.chestTapToSkip), findsOneWidget);
+    expect(find.text(AppStrings.chestRewardTitle), findsNothing);
     expect(find.byKey(const Key('chest-reveal-confirm')), findsNothing);
 
-    // Tap dialog → animasi melompat ke frame akhir.
-    await tester.tap(
-      find.descendant(of: dialog, matching: find.byIcon(Icons.card_giftcard)),
-    );
+    // Klik kedua → animasi melompat ke frame akhir.
+    await tester.tap(dialog);
     await tester.pump();
     expect(find.text(AppStrings.chestTapToSkip), findsNothing);
     expect(find.text(AppStrings.chestRewardTitle), findsOneWidget);
     expect(find.byKey(const Key('chest-reveal-confirm')), findsOneWidget);
 
-    // Tap lagi (lewat tombol Simpan) → dialog tertutup.
-    await tester.tap(find.byKey(const Key('chest-reveal-confirm')));
+    // Klik ketiga → dialog tertutup.
+    await tester.tap(dialog);
     await tester.pump(const Duration(milliseconds: 400));
     await tester.pump(const Duration(milliseconds: 400));
     expect(find.byType(Dialog), findsNothing);
@@ -257,7 +275,7 @@ void main() {
     expect(find.text(AppStrings.chestOpen), findsNothing);
   });
 
-  testWidgets('kartu quest memakai judul rotasi harian (spec §7.2 Unit A)', (
+  testWidgets('kartu quest memakai judul statis (spec §15 T-07)', (
     tester,
   ) async {
     await pumpTerumbuApp(tester, profile: profile);
@@ -265,10 +283,6 @@ void main() {
     await tester.tap(find.text(AppStrings.navQuest));
     await tester.pumpAndSettle();
 
-    final today = DateTime.now();
-    final expected = dailyQuestKind(today) == DailyQuestKind.count
-        ? AppStrings.questDailyThree
-        : AppStrings.questDailyVariety;
-    expect(find.text(expected), findsOneWidget);
+    expect(find.text(AppStrings.questDailyToday), findsOneWidget);
   });
 }

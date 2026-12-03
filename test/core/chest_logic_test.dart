@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:terumbu_kita/core/constants/app_strings.dart';
 import 'package:terumbu_kita/core/utils/chest.dart';
 import 'package:terumbu_kita/core/utils/game_logic.dart';
 import 'package:terumbu_kita/data/models/collection.dart';
@@ -42,7 +43,7 @@ void main() {
     });
   });
 
-  group('dailyQuestFor rotasi (spec.md §7.2 Unit A)', () {
+  group('dailyQuestFor statis (spec.md §15 T-07)', () {
     test('id deterministik per tanggal kalender', () {
       final a = dailyQuestFor(DateTime(2026, 11, 23, 9));
       final b = dailyQuestFor(DateTime(2026, 11, 23, 21));
@@ -50,15 +51,15 @@ void main() {
       expect(a.rewardXp, 15);
     });
 
-    test('tanggal gasal = variasi (target 2), genap = jumlah (target 3)', () {
-      final variety = dailyQuestFor(DateTime(2026, 11, 23));
-      final count = dailyQuestFor(DateTime(2026, 11, 24));
-      expect(dailyQuestKind(variety.date), DailyQuestKind.variety);
-      expect(variety.targetCount, 2);
-      expect(dailyQuestKind(count.date), DailyQuestKind.count);
-      expect(count.targetCount, 3);
-      expect(count.rewardXp, 15);
-      expect(variety.rewardXp, 15);
+    test('judul dan target seragam tiap hari, tanpa varian mustahil', () {
+      final gasal = dailyQuestFor(DateTime(2026, 11, 23));
+      final genap = dailyQuestFor(DateTime(2026, 11, 24));
+      expect(gasal.title, AppStrings.questDailyToday);
+      expect(genap.title, AppStrings.questDailyToday);
+      expect(gasal.targetCount, 2);
+      expect(genap.targetCount, 2);
+      expect(gasal.rewardXp, 15);
+      expect(genap.rewardXp, 15);
     });
   });
 

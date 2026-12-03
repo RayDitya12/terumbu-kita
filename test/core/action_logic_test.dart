@@ -245,29 +245,6 @@ void main() {
     });
   });
 
-  group('newTypeCountToday (quest variasi, spec.md §7.2 Unit A)', () {
-    test('jenis yang baru pertama muncul dalam 3 hari terakhir dihitung', () {
-      final logs = [
-        log('tumbler', day(0)),
-        log('no_straw', day(2)),
-        // Hari ke-3: tumbler pernah di window (hari 0..2), refill belum.
-        log('tumbler', day(3)),
-        log('refill', day(3)),
-        log('tote', day(3)),
-      ];
-      expect(newTypeCountToday(logs, day(3)), 2);
-    });
-
-    test('log hari 4 lalu tidak menghalangi (jendela 3 hari)', () {
-      final logs = [log('refill', day(0)), log('refill', day(4))];
-      expect(newTypeCountToday(logs, day(4)), 1);
-    });
-
-    test('hari tanpa log: nol', () {
-      expect(newTypeCountToday([log('tumbler', day(0))], day(1)), 0);
-    });
-  });
-
   group('progressFromLogs (R-10: log sumber kebenaran)', () {
     ActionLog entry(String type, DateTime at) => ActionLog(
       id: 'r-$type-${at.millisecondsSinceEpoch}',
