@@ -67,6 +67,20 @@ abstract final class AppStrings {
   static const homeGreetingPrefix = 'Hai';
   static const homeLevel = 'Level';
   static const homeStreakDays = 'hari beruntun';
+  static const streakRoadmapOpen = 'Lihat roadmap hadiah streak';
+
+  // Roadmap streak dari ikon api Home (spec.md §15 T-05).
+  static const streakRoadmapTitle = 'Roadmap Streak';
+  static const streakRoadmapSubtitle = 'Jadwal pasti hadiah hari 1–30';
+  static const streakRoadmapReached = 'Tercapai';
+  static const streakRoadmapNext = 'Berikutnya';
+  static const streakRoadmapLocked = 'Terkunci';
+  static const streakRoadmapDay = 'Hari';
+  static const streakRoadmapCurrent = 'Streak kamu sekarang: ';
+  static const streakRoadmapCurrentSuffix = ' hari';
+  static const streakRoadmapFooter =
+      'Setelah hari 30 hadiah streak selesai — Mystery Chest dan badge '
+      'masih terus menantimu.';
   static const homeImpactCompact = 'plastik dihindari';
   static const homeLogAction = 'Catat Aksi';
   static const reefStageNames = {
