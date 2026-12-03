@@ -12,6 +12,7 @@ import '../../../core/providers.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/game_logic.dart';
+import '../../../core/utils/streak_rewards.dart';
 import '../../../data/models/app_settings.dart';
 
 /// Profil & Pengaturan + Demo Mode (spec.md §6.1 layar 11, §8).
@@ -99,6 +100,17 @@ class ProfileScreen extends ConsumerWidget {
                     '${AppStrings.profileTitleLabel}: $title · '
                     '${AppStrings.homeLevel} ${progress.level}',
                   ),
+                  // T-13 (spec §15): nama kustom companion ikut tampil di
+                  // header Profil.
+                  if (profile?.selectedCompanion != null)
+                    Text(
+                      key: const ValueKey('profile-companion-name'),
+                      AppStrings.profileCompanionLabel +
+                          companionDisplay(
+                            collection,
+                            profile!.selectedCompanion!,
+                          ),
+                    ),
                   if (equippedBadges.isNotEmpty)
                     Padding(
                       padding: const EdgeInsets.only(top: 6),

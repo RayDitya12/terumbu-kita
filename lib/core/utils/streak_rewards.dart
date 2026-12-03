@@ -244,6 +244,11 @@ String? companionName(String id) {
   return null;
 }
 
+/// Nama tampil hewan: nama kustom dari Koleksi bila ada, jika tidak nama
+/// bawaan (spec §15 T-13). Dipakai semua layar yang menyebut companion.
+String companionDisplay(Collection collection, String id) =>
+    collection.animalNames[id] ?? companionName(id) ?? id;
+
 int baseIndexOf(String key) {
   final parts = key.split(':');
   return parts.length == 3 ? int.tryParse(parts[1]) ?? -1 : -1;

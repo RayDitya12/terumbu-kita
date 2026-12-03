@@ -88,6 +88,11 @@ Status kolom: `belum` = belum ada kode, `sebagian` = ada tapi belum lengkap, `ja
 - **Header Profil** menampilkan badge terpakai (bukan teks gelar statis): baris chip di bawah gelar + level, difilter ke badge yang masih dimiliki sehingga "Batalkan aksi" yang menarik badge ikut membersihkan header.
 - **Badge endgame "Penyelam Handal"** diberikan saat streak menyentuh hari 30 (bareng `streak_30`): murni dari `ActionOutcome.addedBadges`, jadi otomatis lewat Collection, banner T-02, dan baris Win-State yang kini dibuat generik per badge. (CD2: puncak perjalanan streak 30 hari; CD6: badge langka yang dituju pengguna akhir.)
 
+## Revisi v0.3 Tahap 5 — nama kustom hewan (spec §15 T-13, 2026-12-04)
+- **Ikon pensil pada kartu hewan** di Koleksi membuka dialog "Nama hewan ini"; nama tersimpan sebagai `Collection.animalNames` (map id → nama, maksimum 24 karakter via `GameRules.maxCompanionNameLength`) di kunci storage `terumbu.collection`. Mengosongkan nama — atau mengetik ulang nama bawaan — menghapus entri sehingga hewan kembali ke nama jadwal (bukan menyimpan duplikat). (CD4: "punyaku" makin terasa ketika hewan boleh dinamai pemiliknya.)
+- **Satu resolver `companionDisplay(collection, id)`** dipakai semua layar yang menyebut companion: kartu Koleksi, header Profil ("Pendamping: …" di bawah gelar), roadmap streak (baris hari hewan), banner reward T-02 (label "Kamu mendapatkan X" dibangun dari koleksi pasca-grant), dan label nama yang mengapung di atas hewan berenang pada terumbu Home (`ReefVisualState.companionNames` + TextPainter per hewan, tanpa alokasi teks per frame). (CD4/CD2: satu identitas hewan, konsisten di mana pun ia muncul.)
+- **"Batalkan aksi" menarik nama kustom** bersama hewannya (`removeStreakReward` membersihkan `animalNames`), sehingga hadiah yang di-undo tidak meninggalkan nama yatim.
+
 ## Catatan
 - Black Hat (CD6–8) tidak boleh menghukum: pesan kehilangan bernada ajakan, streak freeze selalu tersedia maks 2.
 - Teks UI: `lib/core/constants/app_strings.dart`; angka game: `lib/core/constants/game_rules.dart`; angka dampak: `lib/core/constants/impact_constants.dart` (asumsi, perlu sumber).

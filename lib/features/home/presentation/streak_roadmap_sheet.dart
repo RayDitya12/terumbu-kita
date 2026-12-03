@@ -74,14 +74,21 @@ class StreakRoadmapSheet extends StatelessWidget {
                 padding: EdgeInsets.zero,
                 itemCount: streakRewardSchedule.length,
                 separatorBuilder: (context, index) => const SizedBox(height: 6),
-                itemBuilder: (context, index) => _RoadmapRow(
-                  entry: streakRewardSchedule[index],
-                  state: achieved[index]
-                      ? _RoadmapState.reached
-                      : index == nextIndex
-                      ? _RoadmapState.next
-                      : _RoadmapState.locked,
-                ),
+                itemBuilder: (context, index) {
+                  final entry = streakRewardSchedule[index];
+                  return _RoadmapRow(
+                    entry: entry,
+                    // T-13 (spec §15): hewan memakai nama kustom bila ada.
+                    label: entry.isAnimal
+                        ? companionDisplay(collection, entry.animalId)
+                        : accessoryLabel(entry.accessoryKey!),
+                    state: achieved[index]
+                        ? _RoadmapState.reached
+                        : index == nextIndex
+                        ? _RoadmapState.next
+                        : _RoadmapState.locked,
+                  );
+                },
               ),
             ),
             const SizedBox(height: 10),
@@ -99,9 +106,14 @@ class StreakRoadmapSheet extends StatelessWidget {
 }
 
 class _RoadmapRow extends StatelessWidget {
-  const _RoadmapRow({required this.entry, required this.state});
+  const _RoadmapRow({
+    required this.entry,
+    required this.label,
+    required this.state,
+  });
 
   final StreakScheduleEntry entry;
+  final String label;
   final _RoadmapState state;
 
   @override
@@ -172,9 +184,7 @@ class _RoadmapRow extends StatelessWidget {
           const SizedBox(width: 8),
           Expanded(
             child: Text(
-              entry.isAnimal
-                  ? companionName(entry.animalId) ?? entry.animalId
-                  : accessoryLabel(entry.accessoryKey!),
+              label,
               style: theme.textTheme.bodyMedium?.copyWith(
                 fontWeight: FontWeight.w700,
                 color: state == _RoadmapState.locked

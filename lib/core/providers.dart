@@ -438,8 +438,11 @@ class CollectionNotifier extends Notifier<Collection> {
     if (entry.startsWith('animal:')) {
       final id = entry.substring('animal:'.length);
       if (!state.animalsOwned.contains(id)) return;
+      // T-13: nama kustom ikut hilang saat hewan ditarik kembali.
+      final names = {...state.animalNames}..remove(id);
       state = state.copyWith(
         animalsOwned: state.animalsOwned.where((a) => a != id).toList(),
+        animalNames: names,
       );
     } else {
       if (!state.accessoriesOwned.contains(entry)) return;
@@ -477,6 +480,23 @@ class CollectionNotifier extends Notifier<Collection> {
   Future<void> unequip(String key) async {
     if (!state.equipped.contains(key)) return;
     state = unequipAccessory(state, key);
+    await _repository.saveCollection(state);
+  }
+
+  /// Ganti nama hewan dari layar Koleksi (spec §15 T-13). Nama kosong,
+  /// hanya spasi, atau sama dengan nama bawaan menghapus entri kustom —
+  /// hewan kembali ke nama bawaan.
+  Future<void> renameAnimal(String animalId, String rawName) async {
+    final name = rawName.trim();
+    final names = {...state.animalNames};
+    if (name.isEmpty || name == companionName(animalId)) {
+      names.remove(animalId);
+    } else {
+      names[animalId] = name.length > GameRules.maxCompanionNameLength
+          ? name.substring(0, GameRules.maxCompanionNameLength)
+          : name;
+    }
+    state = state.copyWith(animalNames: names);
     await _repository.saveCollection(state);
   }
 
@@ -583,8 +603,10 @@ class GameOrchestrator {
     // T-02 (spec §15): hewan/aksesoris streak yang dulu tanpa pop-up dan
     // badge baru wajib muncul di banner global.
     final grant = outcome.streakGrant;
+    final collection = _ref.read(collectionProvider);
     _show([
-      if (grant.animalId != null) RewardBannerItems.animal(grant.animalId!),
+      if (grant.animalId != null)
+        RewardBannerItems.animal(grant.animalId!, collection),
       if (grant.accessoryKey != null)
         RewardBannerItems.streakAccessory(grant.accessoryKey!),
       for (final badge in outcome.addedBadges) RewardBannerItems.badge(badge),

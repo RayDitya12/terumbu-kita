@@ -6,6 +6,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/sound.dart';
 import '../../core/utils/streak_rewards.dart';
+import '../../data/models/collection.dart';
 
 /// Banner reward global (spec.md §15 T-02): setiap hadiah — hewan/aksesoris
 /// streak, aksesoris/warna chest, badge, freeze, bonus XP — mengumumkan
@@ -53,15 +54,18 @@ abstract final class RewardAnchor {
 /// Pembangun item per jenis hadiah; satu tempat untuk label, rute, dan id
 /// jangkar supaya orkestrator dan layar tidak meniru-niru aturan ini.
 abstract final class RewardBannerItems {
-  static RewardBannerItem animal(String animalId) => RewardBannerItem(
-    id: 'animal-$animalId',
-    label: companionName(animalId),
-    icon: Icons.pets,
-    sound: Sfx.streak,
-    route: '/collection',
-    focusId: 'animal-$animalId',
-    markerIds: ['animal-$animalId'],
-  );
+  /// T-13 (spec §15): label hewan memakai nama kustom dari Koleksi bila
+  /// pemiliknya sudah pernah mengganti nama.
+  static RewardBannerItem animal(String animalId, Collection collection) =>
+      RewardBannerItem(
+        id: 'animal-$animalId',
+        label: companionDisplay(collection, animalId),
+        icon: Icons.pets,
+        sound: Sfx.streak,
+        route: '/collection',
+        focusId: 'animal-$animalId',
+        markerIds: ['animal-$animalId'],
+      );
 
   static RewardBannerItem streakAccessory(String key) => RewardBannerItem(
     id: key,
@@ -113,13 +117,6 @@ abstract final class RewardBannerItems {
         sound: Sfx.levelUp,
         route: route,
       );
-
-  static String companionName(String animalId) {
-    for (final companion in streakCompanions) {
-      if (companion.id == animalId) return companion.name;
-    }
-    return animalId;
-  }
 }
 
 /// Antrean banner FIFO: satu item tampil pada satu waktu; tanpa auto-hide —

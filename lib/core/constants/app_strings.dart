@@ -249,10 +249,16 @@ abstract final class AppStrings {
       'Ketuk warna terang untuk memakainya.';
   static const companionMakeAvatar = 'Jadikan avatar';
   static const companionAvatarActive = 'Dipakai sebagai avatar';
+  // T-13 (spec §15): nama hewan bisa diganti dari Koleksi.
+  static const companionRename = 'Ganti nama hewan';
+  static const companionRenameTitle = 'Nama hewan ini';
+  static const companionRenameSave = 'Simpan nama';
+  static const companionRenameCancel = 'Batal';
 
   // Profil & Pengaturan + Demo Mode (spec.md §6.1 layar 11, §8).
   static const profileScreenTitle = 'Profil & Pengaturan';
   static const profileTitleLabel = 'Gelar';
+  static const profileCompanionLabel = 'Pendamping: ';
   static const profileNotifications = 'Notifikasi pengingat (UI saja)';
   static const profileQualityTitle = 'Kualitas efek';
   static const profileQualityFull = 'Penuh';

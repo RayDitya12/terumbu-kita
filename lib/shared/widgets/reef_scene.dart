@@ -242,6 +242,7 @@ class _ReefSceneState extends ConsumerState<ReefScene>
       _visual.growth = growth;
       _visual.layout = _layout!;
       _visual.companions = collection.animalsOwned;
+      _visual.companionNames = collection.animalNames;
       _visual.accessories = collection.equipped;
       _visual.causticsProgram = _effectiveProgram;
       _visual.showCaustics = VisualConfig.causticsFor(_quality);
