@@ -10,9 +10,11 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/utils/game_logic.dart';
+import '../../../data/models/collection.dart';
 import '../../../data/models/progress.dart';
 import '../../../data/models/user_profile.dart';
 import '../../../shared/widgets/reef_scene.dart';
+import 'streak_roadmap_sheet.dart';
 
 /// Home (Terumbu) — spec.md §6.1 layar 3.
 /// Tahap 2: visual statis; angka XP/streak/dampak sudah terhubung ke
@@ -37,6 +39,21 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         _showReefBornDialog();
       }
     });
+  }
+
+  // T-05 (spec §15): ketukan ikon api membuka roadmap streak hari 1–30.
+  void _openStreakRoadmap(
+    BuildContext context, {
+    required int streak,
+    required Collection collection,
+  }) {
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      builder: (sheetContext) =>
+          StreakRoadmapSheet(streak: streak, collection: collection),
+    );
   }
 
   void _showReefBornDialog() {
@@ -82,6 +99,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final totalGrams = ref
         .watch(actionLogsProvider)
         .fold<double>(0, (sum, log) => sum + log.plasticGrams);
+    final collection = ref.watch(collectionProvider);
     final stage = reefStageFor(progress.totalActions);
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
@@ -108,10 +126,19 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    _HeaderRow(profile: profile, stage: stage),
+                    _HeaderRow(
+                      profile: profile,
+                      progress: progress,
+                      onStreakTap: () => _openStreakRoadmap(
+                        context,
+                        streak: progress.streak,
+                        collection: collection,
+                      ),
+                    ),
                     const Spacer(),
                     _ReefSummaryCard(
                       progress: progress,
+                      stage: stage,
                       totalGrams: totalGrams,
                       theme: theme,
                     ),
@@ -139,14 +166,23 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 }
 
 class _HeaderRow extends StatelessWidget {
-  const _HeaderRow({required this.profile, required this.stage});
+  const _HeaderRow({
+    required this.profile,
+    required this.progress,
+    required this.onStreakTap,
+  });
 
   final UserProfile? profile;
-  final ReefStage stage;
+  final Progress progress;
+  final VoidCallback onStreakTap;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final lit = progress.streak > 0;
+    // T-06 (spec §15): api besar + angka hari menempati kanan atas;
+    // streak 0 hari membuat api abu-abu. CD8: api padam mengajak menyalakan
+    // lagi, bukan menghukum. Ketukan membuka roadmap streak (T-05).
     return Row(
       children: [
         Expanded(
@@ -158,17 +194,45 @@ class _HeaderRow extends StatelessWidget {
             ),
           ),
         ),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-          decoration: BoxDecoration(
-            color: AppColors.foam.withValues(alpha: 0.16),
-            borderRadius: BorderRadius.circular(20),
-          ),
-          child: Text(
-            AppStrings.reefStageNames[stage.name]!,
-            style: theme.textTheme.labelLarge?.copyWith(
-              color: AppColors.foam,
-              fontWeight: FontWeight.w700,
+        Semantics(
+          button: true,
+          label: AppStrings.streakRoadmapOpen,
+          child: GestureDetector(
+            onTap: onStreakTap,
+            behavior: HitTestBehavior.opaque,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    lit
+                        ? Icons.local_fire_department
+                        : Icons.local_fire_department_outlined,
+                    size: 34,
+                    color: lit ? AppColors.sunYellow : AppColors.ashGray,
+                  ),
+                  const SizedBox(width: 4),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        '${progress.streak}',
+                        style: theme.textTheme.titleLarge?.copyWith(
+                          color: lit ? AppColors.foam : AppColors.ashGray,
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
+                      Text(
+                        AppStrings.homeStreakDays,
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          color: lit ? AppColors.foam : AppColors.ashGray,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
             ),
           ),
         ),
@@ -180,11 +244,13 @@ class _HeaderRow extends StatelessWidget {
 class _ReefSummaryCard extends StatelessWidget {
   const _ReefSummaryCard({
     required this.progress,
+    required this.stage,
     required this.totalGrams,
     required this.theme,
   });
 
   final Progress progress;
+  final ReefStage stage;
   final double totalGrams;
   final ThemeData theme;
 
@@ -226,18 +292,24 @@ class _ReefSummaryCard extends StatelessWidget {
             const SizedBox(height: 12),
             Row(
               children: [
-                // CD8 dengan nada ajakan, bukan ancaman.
-                Icon(
-                  progress.streak > 0
-                      ? Icons.local_fire_department
-                      : Icons.local_fire_department_outlined,
-                  size: 18,
-                  color: AppColors.sunYellow,
-                ),
-                const SizedBox(width: 6),
-                Text(
-                  '${progress.streak} ${AppStrings.homeStreakDays}',
-                  style: theme.textTheme.bodyMedium,
+                // T-06 (spec §15): label tahap pindah ke kartu, tempat api
+                // kecil sebelumnya.
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppColors.teal.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Text(
+                    AppStrings.reefStageNames[stage.name]!,
+                    style: theme.textTheme.labelMedium?.copyWith(
+                      color: AppColors.teal,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
                 ),
                 const Spacer(),
                 Text(

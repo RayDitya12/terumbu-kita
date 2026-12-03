@@ -19,6 +19,9 @@ abstract final class AppColors {
   static const Color amberInk = Color(0xFF8A5A00);
   static const Color inkSoft = Color(0xFF456068);
 
+  // Abu netral: api streak padam (0 hari) — spec §15 T-06.
+  static const Color ashGray = Color(0xFF9AA7AC);
+
   // Putih hangat untuk kartu di atas latar Foam.
   static const Color warmWhite = Color(0xFFFFFDF8);
 

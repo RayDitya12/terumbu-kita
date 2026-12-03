@@ -236,6 +236,14 @@ StreakGrant streakRewardForDay(
 CompanionDef _companion(String id) =>
     streakCompanions.firstWhere((c) => c.id == id);
 
+/// Nama hewan dari id (mis. untuk roadmap); null bila tak dikenal.
+String? companionName(String id) {
+  for (final companion in streakCompanions) {
+    if (companion.id == id) return companion.name;
+  }
+  return null;
+}
+
 int baseIndexOf(String key) {
   final parts = key.split(':');
   return parts.length == 3 ? int.tryParse(parts[1]) ?? -1 : -1;
