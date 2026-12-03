@@ -82,12 +82,12 @@ void main() {
     await tester.tap(find.byKey(const Key('chest-rates')));
     await tester.pumpAndSettle();
     expect(find.text(AppStrings.chestRatesTitle), findsOneWidget);
-    expect(find.text('Bonus XP 10: 40%'), findsOneWidget);
-    expect(find.text('Streak Freeze: 15%'), findsOneWidget);
-    expect(find.text('Dekorasi terumbu: 10%'), findsOneWidget);
-    expect(find.text('Fakta laut: 12,5%'), findsOneWidget);
-    expect(find.text('Aksesoris baru (base + warna): 7,5%'), findsOneWidget);
-    expect(find.text('Warna aksesoris baru: 15%'), findsOneWidget);
+    expect(find.text('Bonus XP 10: 60%'), findsOneWidget);
+    expect(find.text('Streak Freeze: 20%'), findsOneWidget);
+    expect(find.text('Aksesoris baru (base + warna): 8%'), findsOneWidget);
+    expect(find.text('Warna aksesoris baru: 12%'), findsOneWidget);
+    expect(find.text('Dekorasi terumbu'), findsNothing);
+    expect(find.text('Fakta laut'), findsNothing);
 
     await tester.tap(find.text('Tutup'));
     await tester.pumpAndSettle();

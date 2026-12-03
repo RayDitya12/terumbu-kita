@@ -113,12 +113,10 @@ void main() {
   test('Collection round-trip dan saring elemen non-string', () {
     const collection = Collection(
       speciesUnlocked: ['porites'],
-      decorationsOwned: ['kerang'],
       badges: ['penyelam-baru'],
     );
     final restored = Collection.fromJson(collection.toJson());
     expect(restored.speciesUnlocked, ['porites']);
-    expect(restored.decorationsOwned, ['kerang']);
     expect(restored.badges, ['penyelam-baru']);
 
     final messy = Collection.fromJson({

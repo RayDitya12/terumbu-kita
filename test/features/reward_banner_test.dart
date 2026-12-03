@@ -135,7 +135,7 @@ void main() {
       expect(c.read(progressProvider).xp, 20);
     });
 
-    test('setiap jenis hadiah chest diumumkan; fakta tidak', () async {
+    test('setiap jenis hadiah chest diumumkan di banner', () async {
       final c = await container();
       addTearDown(c.dispose);
       final orchestrator = c.read(gameOrchestratorProvider);
@@ -145,9 +145,6 @@ void main() {
       );
       orchestrator.announceChestReward(
         const ChestReward(ChestRewardType.freeze, 1),
-      );
-      orchestrator.announceChestReward(
-        const ChestReward(ChestRewardType.decoration, 2),
       );
       orchestrator.announceChestReward(
         const ChestReward(
@@ -163,21 +160,17 @@ void main() {
           accessoryKey: 'nemo:0:hijau',
         ),
       );
-      orchestrator.announceChestReward(
-        const ChestReward(ChestRewardType.fact, 1),
-      );
 
       final queue = c.read(rewardBannerProvider);
       expect(queue.map((i) => i.id), [
         'xp-10-/quest',
         'freeze',
-        'dekorasi',
         'udang:3:pink',
         'nemo:0:hijau',
       ]);
       expect(
         c.read(rewardMarksProvider),
-        containsAll(<String>['dekorasi', 'udang:3:pink', 'nemo:0:hijau']),
+        containsAll(<String>['udang:3:pink', 'nemo:0:hijau']),
       );
       expect(queue.firstWhere((i) => i.id == 'freeze').markerIds, isEmpty);
     });
@@ -242,32 +235,50 @@ void main() {
       expect(find.text(AppStrings.rewardBannerNew), findsWidgets);
     });
 
-    testWidgets(
-      'dekorasi chest: banner lalu titik merah + pil NEW di Koleksi',
-      (tester) async {
-        await pumpTerumbuApp(tester, profile: rani());
-        final container = ProviderScope.containerOf(
-          tester.element(find.byType(Scaffold).first),
-        );
+    testWidgets('aksesoris chest: banner lalu jangkar glow di Koleksi', (
+      tester,
+    ) async {
+      await pumpTerumbuApp(
+        tester,
+        profile: rani(),
+        collection: const Collection(
+          animalsOwned: ['udang'],
+          accessoriesOwned: ['udang:3:pink'],
+        ),
+      );
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(Scaffold).first),
+      );
 
-        container
-            .read(gameOrchestratorProvider)
-            .announceChestReward(
-              const ChestReward(ChestRewardType.decoration, 1),
-            );
-        await tester.pumpAndSettle();
-        expect(find.text(AppStrings.rewardBannerDecoration), findsOneWidget);
+      container
+          .read(gameOrchestratorProvider)
+          .announceChestReward(
+            const ChestReward(
+              ChestRewardType.accessoryBase,
+              0,
+              accessoryKey: 'udang:3:pink',
+            ),
+          );
+      await tester.pumpAndSettle();
+      expect(find.text(AppStrings.rewardBannerTitle), findsOneWidget);
 
-        await tester.tap(find.byKey(const Key('reward-banner-open')));
-        await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('reward-banner-open')));
+      await tester.pumpAndSettle();
 
-        expect(find.text(AppStrings.collectionTitle), findsOneWidget);
-        // Penanda bagian Dekorasi: pil NEW + titik merah (NewDotMark).
-        expect(find.text(AppStrings.rewardBannerNew), findsOneWidget);
-        expect(find.byType(NewDotMark), findsOneWidget);
-        expect(container.read(rewardBannerProvider), isEmpty);
-      },
-    );
+      expect(find.text(AppStrings.collectionTitle), findsOneWidget);
+      // Penanda hadiah baru: glow kuning di sekitar chip base aksesoris.
+      // GlobalObjectKey memakai identical(value) di Flutter ini, jadi
+      // cocokkan lewat value, bukan find.byKey.
+      expect(
+        find.byWidgetPredicate(
+          (w) =>
+              w.key is GlobalObjectKey &&
+              (w.key! as GlobalObjectKey).value == 'reward-anchor-udang:3:pink',
+        ),
+        findsOneWidget,
+      );
+      expect(container.read(rewardBannerProvider), isEmpty);
+    });
 
     testWidgets('freeze: banner tanpa jangkar, panah pindah ke Home', (
       tester,

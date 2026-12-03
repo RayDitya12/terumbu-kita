@@ -92,8 +92,6 @@ class ChestRevealDialogState extends State<ChestRevealDialog>
   static String rewardText(ChestReward reward) => switch (reward.type) {
     ChestRewardType.xp => '${reward.value} ${AppStrings.chestRewardXp}',
     ChestRewardType.freeze => AppStrings.chestRewardFreeze,
-    ChestRewardType.decoration => AppStrings.chestRewardDecoration,
-    ChestRewardType.fact => '${AppStrings.chestRewardFact} #${reward.value}',
     ChestRewardType.accessoryBase =>
       '${AppStrings.chestRewardAccessoryBase}${accessoryLabel(reward.accessoryKey ?? '')}',
     ChestRewardType.accessoryColor =>
@@ -111,8 +109,6 @@ class ChestRevealDialogState extends State<ChestRevealDialog>
   static IconData rewardIcon(ChestRewardType type) => switch (type) {
     ChestRewardType.xp => Icons.star,
     ChestRewardType.freeze => Icons.ac_unit,
-    ChestRewardType.decoration => Icons.local_florist,
-    ChestRewardType.fact => Icons.menu_book,
     ChestRewardType.accessoryBase => Icons.auto_awesome,
     ChestRewardType.accessoryColor => Icons.palette,
   };

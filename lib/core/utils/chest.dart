@@ -9,8 +9,6 @@ import 'streak_rewards.dart';
 enum ChestRewardType {
   xp,
   freeze,
-  decoration,
-  fact,
 
   /// Base aksesoris chest baru (3..7) + warna, dari hewan yang belum penuh.
   accessoryBase,
@@ -24,7 +22,7 @@ class ChestReward {
 
   final ChestRewardType type;
 
-  /// Isi hadiah: jumlah XP, id dekorasi, atau indeks fakta.
+  /// Isi hadiah: jumlah XP; 0 untuk hadiah aksesoris (pakai [accessoryKey]).
   final int value;
 
   /// Key aksesoris terenkoded untuk tipe accessoryBase/accessoryColor.
@@ -33,25 +31,23 @@ class ChestReward {
 
 /// Peluang hadiah untuk tabel transparansi (tombol "?" di UI).
 const Map<ChestRewardType, double> chestDropRates = {
-  ChestRewardType.xp: 0.40,
-  ChestRewardType.freeze: 0.15,
-  ChestRewardType.decoration: 0.10,
-  ChestRewardType.fact: 0.125,
-  ChestRewardType.accessoryBase: 0.075,
-  ChestRewardType.accessoryColor: 0.15,
+  ChestRewardType.xp: 0.60,
+  ChestRewardType.freeze: 0.20,
+  ChestRewardType.accessoryBase: 0.08,
+  ChestRewardType.accessoryColor: 0.12,
 };
 
-/// Undian berbobot: 40% XP, 15% freeze, 10% dekorasi, 12,5% fakta,
-/// 7,5% base aksesoris chest baru, 15% warna aksesoris. Slot aksesoris
-/// yang sudah penuh jatuh ke spin warna, lalu ke XP 25 bila semuanya
-/// sudah lengkap. [rng] injeksi agar tes deterministik (agent.md §4).
+/// Undian berbobot (T-09, spec §15): 60% XP, 20% freeze, 8% base aksesoris
+/// chest baru, 12% warna aksesoris. Slot aksesoris yang sudah penuh jatuh
+/// ke spin warna, lalu ke XP 25 bila semuanya sudah lengkap. [rng] injeksi
+/// agar tes deterministik (agent.md §4).
 ChestReward pickChestReward(
   math.Random rng, {
   Collection collection = const Collection(),
 }) {
   final roll = rng.nextDouble();
-  if (roll < 0.40) return const ChestReward(ChestRewardType.xp, 10);
-  if (roll < 0.475) {
+  if (roll < 0.60) return const ChestReward(ChestRewardType.xp, 10);
+  if (roll < 0.68) {
     final baseDrop = rollChestBaseDrop(collection, rng);
     if (baseDrop != null) {
       return ChestReward(
@@ -62,12 +58,8 @@ ChestReward pickChestReward(
     }
     return _colorOrXp(rng, collection);
   }
-  if (roll < 0.625) return _colorOrXp(rng, collection);
-  if (roll < 0.775) return const ChestReward(ChestRewardType.freeze, 1);
-  if (roll < 0.875) {
-    return ChestReward(ChestRewardType.decoration, rng.nextInt(3) + 1);
-  }
-  return ChestReward(ChestRewardType.fact, rng.nextInt(4) + 1);
+  if (roll < 0.80) return _colorOrXp(rng, collection);
+  return const ChestReward(ChestRewardType.freeze, 1);
 }
 
 ChestReward _colorOrXp(math.Random rng, Collection collection) {
