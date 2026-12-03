@@ -235,6 +235,12 @@ abstract final class AppStrings {
   static const collectionSpeciesHintSuffix = ' aksi';
   static const collectionCompanions = 'Hewan Pendamping';
   static const companionLockedHint = 'Hadiah streak hari ';
+  // T-10 (spec §15): kartu dikelompokkan per base; warna dipilih lewat popup.
+  static const companionCollectedSuffix =
+      'base aksesoris terkumpul · ketuk untuk ganti warna';
+  static const companionColorPopupHint =
+      'Warna redup dengan gembok belum terkumpul. '
+      'Ketuk warna terang untuk memakainya.';
   static const companionMakeAvatar = 'Jadikan avatar';
   static const companionAvatarActive = 'Dipakai sebagai avatar';
 

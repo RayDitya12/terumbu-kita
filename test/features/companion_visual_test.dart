@@ -39,7 +39,7 @@ void main() {
     expect(find.byIcon(Icons.lock_outline), findsNWidgets(4)); // 3 + spesies.
   });
 
-  testWidgets('ubin hewan terbuka: label aksesoris + warna, jadikan avatar', (
+  testWidgets('ubin hewan terbuka: kartu per base, jadikan avatar', (
     tester,
   ) async {
     final repository = await pumpTerumbuApp(
@@ -52,7 +52,9 @@ void main() {
     );
     await openCollection(tester);
 
-    expect(find.text('Topi Krill (Kuning)'), findsOneWidget);
+    // T-10: kartu = base aksesoris, bukan varian warna.
+    expect(find.text('Topi Krill'), findsOneWidget);
+    expect(find.textContaining('(Kuning)'), findsNothing);
     expect(
       find.textContaining('1 dari 8 base aksesoris terkumpul'),
       findsOneWidget,
@@ -71,7 +73,7 @@ void main() {
     expect(saved!.selectedCompanion, 'udang');
   });
 
-  testWidgets('ketuk chip warna memasang/memindahkan equip per slot', (
+  testWidgets('ketuk kartu base membuka popup; warna terang memasang equip', (
     tester,
   ) async {
     final repository = await pumpTerumbuApp(
@@ -85,24 +87,90 @@ void main() {
     );
     await openCollection(tester);
 
-    // Chip base 3 (Baret Nakhoda) dipakai → slot kepala berpindah.
-    final chip = find.byKey(const ValueKey('equip-udang:3:biru'));
-    await tester.ensureVisible(chip);
+    final card = find.byKey(const ValueKey('accessory-base-udang-3'));
+    await tester.ensureVisible(card);
     await tester.pumpAndSettle();
-    await tester.tap(chip);
+    await tester.tap(card);
+    await tester.pumpAndSettle();
+
+    // Popup terbuka: warna terkumpul (Biru) terang, sisanya bergembok.
+    final blue = find.byKey(const ValueKey('color-udang:3:biru'));
+    expect(blue, findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('color-locked-udang:3:kuning')),
+      findsOneWidget,
+    );
+
+    // Slot kepala sudah dipakai udang:0:kuning → memindahkan equip.
+    await tester.tap(blue);
     await tester.pumpAndSettle();
     var saved = await repository.loadCollection();
     expect(saved.equipped, ['udang:3:biru']);
 
-    // Ketuk lagi → lepas.
-    await tester.ensureVisible(chip);
+    // Ketuk warna yang sedang dipakai → lepas.
+    await tester.tap(find.byKey(const ValueKey('accessory-base-udang-3')));
     await tester.pumpAndSettle();
-    await tester.tap(chip);
+    await tester.tap(find.byKey(const ValueKey('color-udang:3:biru')));
     await tester.pumpAndSettle();
     saved = await repository.loadCollection();
     expect(saved.equipped, isEmpty);
     // Kepemilikan tidak hilang saat melepas.
     expect(saved.accessoriesOwned, hasLength(2));
+  });
+
+  testWidgets('satu kartu per base walau banyak warna terkumpul', (
+    tester,
+  ) async {
+    await pumpTerumbuApp(
+      tester,
+      profile: rani(),
+      collection: const Collection(
+        animalsOwned: ['udang'],
+        accessoriesOwned: ['udang:0:kuning', 'udang:0:biru', 'udang:0:ungu'],
+      ),
+    );
+    await openCollection(tester);
+
+    expect(find.text('Topi Krill'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('accessory-base-udang-0')));
+    await tester.pumpAndSettle();
+    // Tiga warna terbuka terang, tiga sisanya tetap bergembok.
+    expect(find.byKey(const ValueKey('color-udang:0:kuning')), findsOneWidget);
+    expect(find.byKey(const ValueKey('color-udang:0:biru')), findsOneWidget);
+    expect(find.byKey(const ValueKey('color-udang:0:ungu')), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('color-locked-udang:0:oranye')),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('warna terkunci redup dan tidak bisa dipasang', (tester) async {
+    final repository = await pumpTerumbuApp(
+      tester,
+      profile: rani(),
+      collection: const Collection(
+        animalsOwned: ['udang'],
+        accessoriesOwned: ['udang:0:kuning'],
+      ),
+    );
+    await openCollection(tester);
+    await tester.tap(find.byKey(const ValueKey('accessory-base-udang-0')));
+    await tester.pumpAndSettle();
+
+    await tester.tap(
+      find.byKey(const ValueKey('color-locked-udang:0:pink')),
+      warnIfMissed: false,
+    );
+    await tester.pumpAndSettle();
+
+    // Tidak ada equip baru; popup tetap terbuka (chip inert bergembok).
+    final saved = await repository.loadCollection();
+    expect(saved.equipped, isEmpty);
+    expect(
+      find.byKey(const ValueKey('color-locked-udang:0:pink')),
+      findsOneWidget,
+    );
   });
 
   testWidgets('avatar hewan tampil di header Profil', (tester) async {
