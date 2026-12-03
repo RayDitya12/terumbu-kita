@@ -177,41 +177,50 @@ class ChestRevealDialogState extends State<ChestRevealDialog>
                             ),
                           ),
                         ),
+                        // Ikon hadiah muncul di titik chest, bukan di bawah:
+                        // area 150 px tidak menyisakan ruang kosong setelah
+                        // kotak pudar. Sebelum letupan tidak dibangun sama
+                        // sekali agar teks tersembunyi tidak ikut ter-tap.
+                        if (reveal > 0)
+                          IgnorePointer(
+                            child: Opacity(
+                              opacity: reveal,
+                              child: SizedBox(
+                                height: 140,
+                                width: 140,
+                                child: Stack(
+                                  alignment: Alignment.center,
+                                  children: [
+                                    if (_raysVisible)
+                                      IgnorePointer(
+                                        child: CustomPaint(
+                                          key: const Key('chest-reveal-rays'),
+                                          size: const Size(140, 140),
+                                          painter: _RaysPainter(
+                                            rotation: _spin.value * 2 * math.pi,
+                                            color: _rewardColor(coral),
+                                          ),
+                                        ),
+                                      ),
+                                    Icon(
+                                      rewardIcon(widget.reward.type),
+                                      size: 96,
+                                      color: _rewardColor(coral),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
                       ],
                     ),
                   ),
-                  // Sebelum letupan, bagian hadiah tidak dibangun sama
-                  // sekali: teks tersembunyi tidak boleh ikut ter-tap.
+                  // Bagian teks hadiah dibangun hanya setelah letupan.
                   if (reveal > 0)
                     Opacity(
                       opacity: reveal,
                       child: Column(
                         children: [
-                          SizedBox(
-                            height: 140,
-                            width: 140,
-                            child: Stack(
-                              alignment: Alignment.center,
-                              children: [
-                                if (_raysVisible)
-                                  IgnorePointer(
-                                    child: CustomPaint(
-                                      key: const Key('chest-reveal-rays'),
-                                      size: const Size(140, 140),
-                                      painter: _RaysPainter(
-                                        rotation: _spin.value * 2 * math.pi,
-                                        color: _rewardColor(coral),
-                                      ),
-                                    ),
-                                  ),
-                                Icon(
-                                  rewardIcon(widget.reward.type),
-                                  size: 96,
-                                  color: _rewardColor(coral),
-                                ),
-                              ],
-                            ),
-                          ),
                           const SizedBox(height: 8),
                           Text(
                             AppStrings.chestRewardTitle,
