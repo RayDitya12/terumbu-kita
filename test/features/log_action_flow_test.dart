@@ -59,7 +59,12 @@ void main() {
     );
     expect(find.text('≈ 8 sedotan'), findsOneWidget);
     expect(find.text('1 hari beruntun (Level 1)'), findsOneWidget);
-    expect(find.text(AppStrings.winActionBadgeNewDiver), findsOneWidget);
+    expect(
+      find.text(
+        AppStrings.winActionBadgeNew(AppStrings.badgeNames['penyelam_baru']!),
+      ),
+      findsOneWidget,
+    );
 
     await tester.tap(find.text(AppStrings.winActionCta));
     await tester.pumpAndSettle();

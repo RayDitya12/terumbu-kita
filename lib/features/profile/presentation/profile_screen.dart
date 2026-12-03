@@ -24,8 +24,14 @@ class ProfileScreen extends ConsumerWidget {
     final profile = ref.watch(profileProvider);
     final progress = ref.watch(progressProvider);
     final settings = ref.watch(settingsProvider);
-    final badges = ref.watch(collectionProvider).badges.toSet();
+    final collection = ref.watch(collectionProvider);
+    final badges = collection.badges.toSet();
     final title = userTitle(level: progress.level, badges: badges);
+    // T-12 (spec §15): header Profil menampilkan badge pilihan (maks 3),
+    // difilter ke badge yang masih dimiliki.
+    final equippedBadges = collection.badges
+        .where((b) => collection.badgesEquipped.contains(b))
+        .toList(growable: false);
 
     Future<void> advance(int days) async {
       final next = settings.copyWith(
@@ -86,9 +92,42 @@ class ProfileScreen extends ConsumerWidget {
                   fontWeight: FontWeight.w800,
                 ),
               ),
-              subtitle: Text(
-                '${AppStrings.profileTitleLabel}: $title · '
-                '${AppStrings.homeLevel} ${progress.level}',
+              subtitle: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    '${AppStrings.profileTitleLabel}: $title · '
+                    '${AppStrings.homeLevel} ${progress.level}',
+                  ),
+                  if (equippedBadges.isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 6),
+                      child: Wrap(
+                        spacing: 6,
+                        runSpacing: 4,
+                        children: [
+                          for (final id in equippedBadges)
+                            KeyedSubtree(
+                              key: ValueKey('profile-badge-$id'),
+                              child: Chip(
+                                visualDensity: VisualDensity.compact,
+                                materialTapTargetSize:
+                                    MaterialTapTargetSize.shrinkWrap,
+                                avatar: Icon(
+                                  Icons.workspace_premium,
+                                  size: 16,
+                                  color: AppTheme.coralText(theme.brightness),
+                                ),
+                                label: Text(
+                                  AppStrings.badgeNames[id] ?? id,
+                                  style: theme.textTheme.labelSmall,
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                ],
               ),
             ),
           ),

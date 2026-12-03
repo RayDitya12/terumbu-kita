@@ -389,8 +389,32 @@ class CollectionNotifier extends Notifier<Collection> {
     if (!state.badges.contains(badgeId)) return;
     state = state.copyWith(
       badges: state.badges.where((b) => b != badgeId).toList(),
+      badgesEquipped: state.badgesEquipped.where((b) => b != badgeId).toList(),
     );
     await _repository.saveCollection(state);
+  }
+
+  /// Pasang/lepas badge untuk header Profil (spec §15 T-12). Menolak dan
+  /// mengembalikan false bila badge belum dimiliki atau kuota
+  /// [GameRules.maxEquippedBadges] sudah penuh.
+  Future<bool> toggleBadgeEquip(String badgeId) async {
+    if (!state.badges.contains(badgeId)) return false;
+    if (state.badgesEquipped.contains(badgeId)) {
+      state = state.copyWith(
+        badgesEquipped: state.badgesEquipped
+            .where((b) => b != badgeId)
+            .toList(),
+      );
+    } else {
+      if (state.badgesEquipped.length >= GameRules.maxEquippedBadges) {
+        return false;
+      }
+      state = state.copyWith(
+        badgesEquipped: [...state.badgesEquipped, badgeId],
+      );
+    }
+    await _repository.saveCollection(state);
+    return true;
   }
 
   /// Simpan hadiah streak hasil roll (idempoten terhadap duplikat).

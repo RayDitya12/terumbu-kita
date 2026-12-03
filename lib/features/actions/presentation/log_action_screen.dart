@@ -410,7 +410,10 @@ class _WinStateSheet extends StatelessWidget {
       '${AppStrings.winActionLevelUp}${outcome.progress.level}',
     if (outcome.stageUp != null)
       'Terumbu naik tahap: ${AppStrings.reefStageNames[outcome.stageUp!.name]}',
-    if (outcome.firstAction) AppStrings.winActionBadgeNewDiver,
+    // T-12: semua badge hasil aksi ini (Penyelam Baru, streak, endgame
+    // "Penyelam Handal", tahap terumbu) diumumkan dengan format yang sama.
+    for (final id in outcome.addedBadges)
+      AppStrings.winActionBadgeNew(AppStrings.badgeNames[id] ?? id),
     ...outcome.streakGrant.labels,
   ];
 }

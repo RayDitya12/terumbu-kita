@@ -118,6 +118,13 @@ class _CollectionScreenState extends ConsumerState<CollectionScreen> {
               ),
             const SizedBox(height: 16),
             _SectionTitle(AppStrings.collectionBadges),
+            Text(
+              AppStrings.collectionBadgeHint,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(height: 6),
             Wrap(
               spacing: 10,
               runSpacing: 10,
@@ -127,7 +134,22 @@ class _CollectionScreenState extends ConsumerState<CollectionScreen> {
                     badgeId: id,
                     label: AppStrings.badgeNames[id] ?? id,
                     marked: marks.contains('badge-$id'),
+                    worn: collection.badgesEquipped.contains(id),
                     accent: AppTheme.coralText(theme.brightness),
+                    onToggle: () async {
+                      final messenger = ScaffoldMessenger.of(context);
+                      final ok = await ref
+                          .read(collectionProvider.notifier)
+                          .toggleBadgeEquip(id);
+                      if (ok) return;
+                      messenger
+                        ..hideCurrentSnackBar()
+                        ..showSnackBar(
+                          const SnackBar(
+                            content: Text(AppStrings.collectionBadgeLimit),
+                          ),
+                        );
+                    },
                   ),
               ],
             ),
@@ -156,25 +178,35 @@ class _SectionTitle extends StatelessWidget {
   }
 }
 
-/// Chip badge; titik merah + jangkar scroll saat badge baru saja dibuka.
+/// Chip badge yang bisa diketuk untuk dipasang/dilepas dari header Profil
+/// (spec §15 T-12); titik merah + jangkar scroll saat badge baru dibuka.
 class _BadgeChip extends StatelessWidget {
   const _BadgeChip({
     required this.badgeId,
     required this.label,
     required this.marked,
+    required this.worn,
     required this.accent,
+    required this.onToggle,
   });
 
   final String badgeId;
   final String label;
   final bool marked;
+  final bool worn;
   final Color accent;
+  final VoidCallback onToggle;
 
   @override
   Widget build(BuildContext context) {
-    final chip = Chip(
+    final chip = FilterChip(
       key: RewardAnchor.of('badge-$badgeId'),
-      avatar: Icon(Icons.workspace_premium, color: accent),
+      selected: worn,
+      onSelected: (_) => onToggle(),
+      avatar: Icon(
+        worn ? Icons.check_circle : Icons.workspace_premium,
+        color: accent,
+      ),
       label: Text(label),
     );
     return marked ? NewDotMark(child: chip) : chip;

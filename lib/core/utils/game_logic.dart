@@ -100,9 +100,13 @@ class ActionOutcome {
 
   /// Badge yang lahir dari aksi ini (Win-State #2/#3) — dipakai Collection
   /// maupun banner reward T-02 agar daftarnya tidak ditulis dua kali.
+  /// T-12 (spec §15): streak yang menyentuh hari 30 sekaligus memberi badge
+  /// endgame "Penyelam Handal"; streak hanya naik 1 per hari, jadi momen
+  /// ini terjadi tepat sekali per capaian 30 hari.
   List<String> get addedBadges => [
     if (firstAction) 'penyelam_baru',
     if (streakMilestone != null) 'streak_$streakMilestone',
+    if (streakMilestone == 30) 'penyelam_handal',
     if (stageUp != null) 'stage_${stageUp!.name}',
   ];
 }

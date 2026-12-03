@@ -124,7 +124,7 @@ abstract final class AppStrings {
   static const winActionFreezeNote =
       'Streak terselamatkan oleh streak freeze. Hebat, kamu konsisten!';
   static const winActionLevelUp = 'Naik level! Sekarang Level ';
-  static const winActionBadgeNewDiver = 'Badge "Penyelam Baru" terbuka!';
+  static String winActionBadgeNew(String name) => 'Badge "$name" terbuka!';
   static const winActionPerfectDay =
       'Hari Sempurna! Semua 6 jenis aksi tercatat — bonus +10 XP.';
   static const winActionCta = 'Lihat terumbuku';
@@ -135,6 +135,7 @@ abstract final class AppStrings {
     'streak_3': 'Konsisten 3 Hari',
     'streak_7': 'Konsisten 7 Hari',
     'streak_30': 'Konsisten 30 Hari',
+    'penyelam_handal': 'Penyelam Handal',
     'stage_tumbuh': 'Karang Tumbuh',
     'stage_subur': 'Terumbu Subur',
     'stage_ekosistem': 'Ekosistem Laut',
@@ -234,6 +235,11 @@ abstract final class AppStrings {
   static const collectionSpeciesHint = 'Terbuka pada ';
   static const collectionSpeciesHintSuffix = ' aksi';
   static const collectionCompanions = 'Hewan Pendamping';
+  // T-12 (spec §15): badge bisa dipakai maks 3 dan tampil di header Profil.
+  static const collectionBadgeHint =
+      'Ketuk badge untuk memakainya di header Profil (maksimal 3 aktif).';
+  static const collectionBadgeLimit =
+      'Badge aktif sudah 3. Lepas satu dulu untuk ganti.';
   static const companionLockedHint = 'Hadiah streak hari ';
   // T-10 (spec §15): kartu dikelompokkan per base; warna dipilih lewat popup.
   static const companionCollectedSuffix =
