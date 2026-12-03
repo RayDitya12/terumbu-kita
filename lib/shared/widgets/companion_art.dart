@@ -29,9 +29,12 @@ abstract final class CompanionArt {
     }
     for (final key in accessoryKeys) {
       final color = accessoryColorOf(key)?.argb;
-      final base = int.tryParse(key.split(':').elementAtOrNull(1) ?? '');
-      if (color == null || base == null) continue;
-      _drawAccessory(canvas, base, Color(color), wiggle);
+      if (color == null) continue;
+      // T-11: gambar lewat slot visual (base % 3), bukan indeks base mentah.
+      // Base chest 3..7 sebelumnya tak punya kasus dan tak pernah terlihat.
+      final slot = accessorySlotOf(key);
+      if (slot < 0) continue;
+      _drawAccessory(canvas, slot, Color(color), wiggle);
     }
     canvas.restore();
   }
@@ -118,8 +121,11 @@ abstract final class CompanionArt {
     canvas.drawCircle(const Offset(9, -1), 1.5, _fill);
   }
 
-  static void _drawAccessory(Canvas canvas, int base, Color color, double wig) {
-    switch (base) {
+  /// [slot] adalah slot visual (0 kepala, 1 wajah, 2 ekor) — hasil
+  /// `base % accessoryVisualSlots`: satu slot punya satu bentuk, warna
+  /// mengikuti hadiah.
+  static void _drawAccessory(Canvas canvas, int slot, Color color, double wig) {
+    switch (slot) {
       case 0:
         // Topi kecil di kepala.
         _fill.color = color;
