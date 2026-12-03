@@ -83,6 +83,11 @@ Status kolom: `belum` = belum ada kode, `sebagian` = ada tapi belum lengkap, `ja
 - **Roadmap streak (T-05):** ikon api Home dapat diketuk dan membuka bottom sheet `StreakRoadmapSheet` — timeline 12 entri jadwal hari 1–30 dengan status Tercapai (centang), Berikutnya (sorotan), dan Terkunci; kepemilikan dibaca dari koleksi, bukan dari angka streak. (CD6: hari berikutnya yang sudah pasti membuat pengguna menanti; CD2: progres perjalanan terlihat sekaligus.)
 - **Api Home (T-06):** angka streak + api besar pindah ke kanan atas header menggantikan label tahap; streak 0 hari membuat api abu-abu (token `AppColors.ashGray`), bukan kuning. Label tahap terumbu tetap ada, dipindah menjadi chip di kartu ringkasan. (CD8: api padam = ajakan menyalakan lagi tanpa menghukum.)
 
+## Revisi v0.3 Tahap 5 — badge yang bisa dipakai (spec §15 T-12, 2026-12-04)
+- **Badge punya fungsi:** chip badge di Koleksi kini `FilterChip` yang dapat diketuk untuk memasang/melepas; maksimal 3 aktif (`GameRules.maxEquippedBadges`) — badge keempat ditolak dengan petunjuk "Badge aktif sudah 3. Lepas satu dulu untuk ganti." Pilihan tersimpan sebagai `Collection.badgesEquipped` di kunci storage `terumbu.collection`. (CD4: badge bukan sekadar daftar — dipilih dan dipamerkan; CD2: pilihan terbuka lewat prestasi.)
+- **Header Profil** menampilkan badge terpakai (bukan teks gelar statis): baris chip di bawah gelar + level, difilter ke badge yang masih dimiliki sehingga "Batalkan aksi" yang menarik badge ikut membersihkan header.
+- **Badge endgame "Penyelam Handal"** diberikan saat streak menyentuh hari 30 (bareng `streak_30`): murni dari `ActionOutcome.addedBadges`, jadi otomatis lewat Collection, banner T-02, dan baris Win-State yang kini dibuat generik per badge. (CD2: puncak perjalanan streak 30 hari; CD6: badge langka yang dituju pengguna akhir.)
+
 ## Catatan
 - Black Hat (CD6–8) tidak boleh menghukum: pesan kehilangan bernada ajakan, streak freeze selalu tersedia maks 2.
 - Teks UI: `lib/core/constants/app_strings.dart`; angka game: `lib/core/constants/game_rules.dart`; angka dampak: `lib/core/constants/impact_constants.dart` (asumsi, perlu sumber).

@@ -79,4 +79,8 @@ abstract final class GameRules {
   // --- Mystery Chest (spec.md §7.2) ---
   /// 1x/hari, hanya setelah Daily Quest selesai.
   static const int chestsPerDay = 1;
+
+  // --- Badge (spec.md §15 T-12) ---
+  /// Maksimal badge yang bisa dipakai bersamaan di header Profil.
+  static const int maxEquippedBadges = 3;
 }

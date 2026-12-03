@@ -114,17 +114,21 @@ void main() {
     const collection = Collection(
       speciesUnlocked: ['porites'],
       badges: ['penyelam-baru'],
+      badgesEquipped: ['penyelam-baru'],
     );
     final restored = Collection.fromJson(collection.toJson());
     expect(restored.speciesUnlocked, ['porites']);
     expect(restored.badges, ['penyelam-baru']);
+    expect(restored.badgesEquipped, ['penyelam-baru']);
 
     final messy = Collection.fromJson({
       'speciesUnlocked': ['porites', 7, null],
       'badges': 'bukan-list',
+      'badgesEquipped': ['penyelam_baru', 42, null],
     });
     expect(messy.speciesUnlocked, ['porites']);
     expect(messy.badges, isEmpty);
+    expect(messy.badgesEquipped, ['penyelam_baru']);
   });
 
   test('AppSettings round-trip json', () {

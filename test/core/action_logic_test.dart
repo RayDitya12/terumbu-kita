@@ -357,4 +357,45 @@ void main() {
       expect(outcome.streakGrant.isEmpty, isTrue);
     });
   });
+
+  group('badge endgame T-12 (spec §15)', () {
+    test('streak menyentuh hari 30: streak_30 + penyelam_handal', () {
+      final outcome = applyAction(
+        progress: Progress(streak: 29, lastActionDate: day(0)),
+        type: ActionType.tumbler,
+        today: day(1),
+        typesCompletedToday: 1,
+      );
+      expect(outcome.streakMilestone, 30);
+      expect(
+        outcome.addedBadges,
+        containsAll(['streak_30', 'penyelam_handal']),
+      );
+    });
+
+    test('milestone lain tidak memberi penyelam_handal', () {
+      final outcome = applyAction(
+        progress: Progress(streak: 6, lastActionDate: day(0)),
+        type: ActionType.tumbler,
+        today: day(1),
+        typesCompletedToday: 1,
+      );
+      expect(outcome.addedBadges, contains('streak_7'));
+      expect(outcome.addedBadges, isNot(contains('penyelam_handal')));
+    });
+
+    test('hari sama (streak tidak naik) tidak memberi badge endgame', () {
+      final outcome = applyAction(
+        progress: Progress(
+          streak: 30,
+          lastActionDate: day(0),
+          totalActions: 30,
+        ),
+        type: ActionType.tote,
+        today: day(0),
+        typesCompletedToday: 2,
+      );
+      expect(outcome.addedBadges, isEmpty);
+    });
+  });
 }
