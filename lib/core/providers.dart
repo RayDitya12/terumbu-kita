@@ -194,7 +194,6 @@ class ProgressNotifier extends Notifier<Progress> {
       today: today,
       typesCompletedToday: loggedTypes.length + 1,
       collection: collectionBefore,
-      rewardRng: math.Random(),
     );
 
     final log = ActionLog(
@@ -270,8 +269,7 @@ class ProgressNotifier extends Notifier<Progress> {
     final today = clock.today;
     final logs = <ActionLog>[];
     var progress = const Progress();
-    // Demo pakai seed tetap agar hadiah streak-nya konsisten tiap diisi.
-    final demoRng = math.Random(42);
+    // Hadiah streak jadwal pasti (T-04): hasil demo selalu sama tanpa seed.
     final demoGrants = <StreakGrant>[];
     var demoCollection = const Collection();
     final types = [ActionType.tumbler, ActionType.noStraw];
@@ -284,7 +282,6 @@ class ProgressNotifier extends Notifier<Progress> {
           today: day,
           typesCompletedToday: i + 1,
           collection: demoCollection,
-          rewardRng: demoRng,
         );
         progress = outcome.progress;
         if (!outcome.streakGrant.isEmpty) {

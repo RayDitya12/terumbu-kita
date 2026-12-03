@@ -2,17 +2,18 @@ import 'dart:math' as math;
 
 import '../../data/models/collection.dart';
 
-/// Hadiah hewan temani streak + aksesorisnya (ide pengguna, revisi pasca-v0.2).
+/// Hadiah hewan temani streak + aksesorisnya (spec.md §15 T-04).
 ///
-/// Hewan: udang (hari 1), nemo (hari 3), bluetang (hari 7) — pasti didapat.
-/// Aksesoris streak: mulai hari ke-4 tiap hari streak bertambah ada peluang
-/// drop; peluangnya makin hari makin kecil dan tiap hewan maksimal 3 base
-/// streak, sehingga keseimbangan dihitung sampai hari ke-[balanceHorizonDay].
-/// Warna aksesoris ikut di-roll saat drop (dapat base + warna sekaligus).
+/// Jadwal **pasti 30 hari**, bukan undian peluang: hewan udang (hari 1),
+/// nemo (hari 3), bluetang (hari 7), lalu 9 base aksesoris streak
+/// (3 per hewan, base naik urut per hewan) pada hari-hari tetap sampai
+/// hari 30; setelah hari 30 tidak ada lagi hadiah streak. Warna ikut
+/// ditentukan per entri sehingga roadmap [streakRewardSchedule] dapat
+/// menampilkan hadiah yang akan datang.
 /// Base chest (3..7) hanya lewat Mystery Chest; warna baru untuk base yang
 /// sudah terbuka juga lewat chest ([rollChestColorDrop]).
 ///
-/// Fungsi murni; keacakan lewat [math.Random] yang disuntik agar teruji.
+/// Fungsi murni tanpa keacakan untuk hadiah streak ([streakRewardForDay]).
 class CompanionDef {
   const CompanionDef({
     required this.id,
@@ -106,22 +107,51 @@ const int chestAccessoryBases = 5;
 /// Total base aksesoris per hewan (8).
 const int totalAccessoryBases = streakAccessoryBases + chestAccessoryBases;
 
-/// Batas aksesoris streak per hewan (cap lama, tetap 3).
-const int maxAccessoriesPerAnimal = streakAccessoryBases;
-
 /// Banyak slot visual per hewan; base memakai tampilan `base % 3`.
 const int accessoryVisualSlots = 3;
 
-/// Batas hari yang dipakai menyeimbangkan peluang drop.
-const int balanceHorizonDay = 50;
+/// Satu entri jadwal pasti hadiah streak pada hari ke-[day] (spec §15 T-04).
+class StreakScheduleEntry {
+  const StreakScheduleEntry.animal(this.day, this.animalId)
+    : accessoryBase = null,
+      colorId = null;
 
-/// Peluang aksesoris pada hari streak ke-[streakDay]: 45% di hari 4,
-/// turun 6 poin per hari, lantai 8% (dan nol sebelum hari 4).
-double accessoryChance(int streakDay) {
-  if (streakDay < 4) return 0;
-  final linear = 0.45 - 0.06 * (streakDay - 4);
-  return linear < 0.08 ? 0.08 : linear;
+  const StreakScheduleEntry.accessory(
+    this.day,
+    this.animalId,
+    this.accessoryBase,
+    this.colorId,
+  );
+
+  final int day;
+  final String animalId;
+  final int? accessoryBase;
+  final String? colorId;
+
+  bool get isAnimal => accessoryBase == null;
+
+  /// Key lengkap `hewan:base:warna`; null untuk entri hewan.
+  String? get accessoryKey =>
+      isAnimal ? null : '$animalId:$accessoryBase:$colorId';
 }
+
+/// Jadwal pasti hari-1..30: 3 hewan (1/3/7) + 9 base aksesoris (3 per
+/// hewan, base naik urut, semua warna palet terpakai). CD2 + CD6: target
+/// jangka pendek terlihat jelas lewat roadmap; tanpa faktor keberuntungan.
+const List<StreakScheduleEntry> streakRewardSchedule = [
+  StreakScheduleEntry.animal(1, 'udang'),
+  StreakScheduleEntry.accessory(2, 'udang', 0, 'kuning'),
+  StreakScheduleEntry.animal(3, 'nemo'),
+  StreakScheduleEntry.accessory(4, 'nemo', 0, 'hijau'),
+  StreakScheduleEntry.accessory(5, 'udang', 1, 'biru'),
+  StreakScheduleEntry.animal(7, 'bluetang'),
+  StreakScheduleEntry.accessory(8, 'bluetang', 0, 'ungu'),
+  StreakScheduleEntry.accessory(10, 'nemo', 1, 'oranye'),
+  StreakScheduleEntry.accessory(13, 'udang', 2, 'pink'),
+  StreakScheduleEntry.accessory(16, 'bluetang', 1, 'biru'),
+  StreakScheduleEntry.accessory(20, 'nemo', 2, 'kuning'),
+  StreakScheduleEntry.accessory(30, 'bluetang', 2, 'pink'),
+];
 
 String accessoryKey(String animalId, int baseIndex, String colorId) =>
     '$animalId:$baseIndex:$colorId';
@@ -153,7 +183,7 @@ String accessoryLabel(String key) {
   return '${companion.accessoryNames[index]} (${color.name})';
 }
 
-/// Hadiah hasil roll satu hari streak.
+/// Hadiah satu hari streak sesuai jadwal pasti.
 class StreakGrant {
   const StreakGrant({this.animalId, this.accessoryKey});
 
@@ -180,53 +210,27 @@ class StreakGrant {
   );
 }
 
-/// Roll hadiah untuk hari streak ke-[streakDay] (dipanggil hanya saat
-/// streak bertambah). Idempoten untuk hewan; roll aksesoris memakai [rng].
-StreakGrant rollStreakRewards({
-  required int streakDay,
+/// Hadiah untuk hari streak ke-[streakDay] (dipanggil hanya saat streak
+/// bertambah), diambil dari [streakRewardSchedule]. Idempoten: entri yang
+/// sudah dimiliki tidak diberikan ulang (streak bisa putus lalu dibangun
+/// kembali melewati hari yang sama).
+StreakGrant streakRewardForDay(
+  int streakDay, {
   required Collection collection,
-  required math.Random rng,
 }) {
-  String? newAnimal;
-  for (final companion in streakCompanions) {
-    if (companion.unlockStreakDay == streakDay &&
-        !collection.animalsOwned.contains(companion.id)) {
-      newAnimal = companion.id;
+  for (final entry in streakRewardSchedule) {
+    if (entry.day != streakDay) continue;
+    if (entry.isAnimal) {
+      return collection.animalsOwned.contains(entry.animalId)
+          ? const StreakGrant()
+          : StreakGrant(animalId: entry.animalId);
     }
+    final key = entry.accessoryKey!;
+    return collection.accessoriesOwned.contains(key)
+        ? const StreakGrant()
+        : StreakGrant(accessoryKey: key);
   }
-
-  // Hewan baru dihitung sudah tersedia untuk roll aksesoris hari yang sama?
-  // Tidak: hari 1/3/7 < 4, jadi tidak pernah bersinggungan.
-  final available = [
-    for (final companion in streakCompanions)
-      if (newAnimal == companion.id ||
-          collection.animalsOwned.contains(companion.id))
-        companion,
-  ];
-
-  String? droppedKey;
-  if (available.isNotEmpty && rng.nextDouble() < accessoryChance(streakDay)) {
-    // Pilih hewan dengan aksesoris streak (base 0..2) paling sedikit (adil,
-    // berputar); seri dimenangkan hewan yang lebih dulu dibuka. Base chest
-    // (3..7) tidak dihitung — streak hanya memberi base 0..2.
-    int countOf(String animalId) =>
-        streakBasesOwned(collection, animalId).length;
-    var best = available.first;
-    var bestCount = countOf(best.id);
-    for (final companion in available.skip(1)) {
-      final count = countOf(companion.id);
-      if (count < bestCount && count < maxAccessoriesPerAnimal) {
-        best = companion;
-        bestCount = count;
-      }
-    }
-    if (bestCount < maxAccessoriesPerAnimal) {
-      final color = accessoryColors[rng.nextInt(accessoryColors.length)];
-      droppedKey = accessoryKey(best.id, bestCount, color.id);
-    }
-  }
-
-  return StreakGrant(animalId: newAnimal, accessoryKey: droppedKey);
+  return const StreakGrant();
 }
 
 CompanionDef _companion(String id) =>
@@ -248,13 +252,6 @@ int accessorySlotOf(String key) {
   final base = baseIndexOf(key);
   return base < 0 ? -1 : base % accessoryVisualSlots;
 }
-
-List<int> streakBasesOwned(Collection collection, String animalId) => collection
-    .accessoriesOwned
-    .where((k) => k.startsWith('$animalId:'))
-    .map(baseIndexOf)
-    .where((b) => b >= 0 && b < streakAccessoryBases)
-    .toList();
 
 List<int> chestBasesOwned(Collection collection, String animalId) => collection
     .accessoriesOwned
