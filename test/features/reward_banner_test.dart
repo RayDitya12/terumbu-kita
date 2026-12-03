@@ -266,17 +266,8 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text(AppStrings.collectionTitle), findsOneWidget);
-      // Penanda hadiah baru: glow kuning di sekitar chip base aksesoris.
-      // GlobalObjectKey memakai identical(value) di Flutter ini, jadi
-      // cocokkan lewat value, bukan find.byKey.
-      expect(
-        find.byWidgetPredicate(
-          (w) =>
-              w.key is GlobalObjectKey &&
-              (w.key! as GlobalObjectKey).value == 'reward-anchor-udang:3:pink',
-        ),
-        findsOneWidget,
-      );
+      // T-10: jangkar + glow per base, bukan per warna.
+      expect(find.byKey(RewardAnchor.of('udang:3')), findsOneWidget);
       expect(container.read(rewardBannerProvider), isEmpty);
     });
 

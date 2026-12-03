@@ -41,7 +41,7 @@ class _CollectionScreenState extends ConsumerState<CollectionScreen> {
     final id = _pendingFocus;
     if (id == null || !mounted) return;
     ref.read(rewardFocusProvider.notifier).set(null);
-    final anchor = GlobalObjectKey('reward-anchor-$id').currentContext;
+    final anchor = RewardAnchor.of(id).currentContext;
     if (anchor == null) return;
     Scrollable.ensureVisible(
       anchor,
@@ -173,7 +173,7 @@ class _BadgeChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final chip = Chip(
-      key: GlobalObjectKey('reward-anchor-badge-$badgeId'),
+      key: RewardAnchor.of('badge-$badgeId'),
       avatar: Icon(Icons.workspace_premium, color: accent),
       label: Text(label),
     );
@@ -181,9 +181,10 @@ class _BadgeChip extends StatelessWidget {
   }
 }
 
-/// Ubin satu hewan pendamping: terkunci, terbuka (dengan 8 slot base —
-/// 0-2 dari streak, 3-7 dari Mystery Chest), chip warna yang bisa
-/// dipasang/dilepas, dan tombol memakai hewan sebagai avatar.
+/// Ubin satu hewan pendamping: terkunci, terbuka (dengan 8 kartu base —
+/// 0-2 dari streak, 3-7 dari Mystery Chest). Setiap kartu base membuka
+/// popup ganti warna (T-10): warna terkumpul terang, warna belum ada
+/// redup bergembok; tombol memakai hewan sebagai avatar tetap ada.
 class _CompanionTile extends StatelessWidget {
   const _CompanionTile({
     required this.companion,
@@ -217,7 +218,7 @@ class _CompanionTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Container(
-      key: GlobalObjectKey('reward-anchor-animal-${companion.id}'),
+      key: RewardAnchor.of('animal-${companion.id}'),
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
@@ -267,8 +268,8 @@ class _CompanionTile extends StatelessWidget {
           const SizedBox(height: 6),
           Text(
             owned
-                ? '$baseCount dari $totalAccessoryBases base aksesoris '
-                      'terkumpul · ketuk warna untuk memakai/melepas'
+                ? '$baseCount dari $totalAccessoryBases '
+                      '${AppStrings.companionCollectedSuffix}'
                 : '${AppStrings.collectionLocked} · '
                       '${AppStrings.companionLockedHint}'
                       '${companion.unlockStreakDay}',
@@ -280,7 +281,7 @@ class _CompanionTile extends StatelessWidget {
               runSpacing: 6,
               children: [
                 for (var base = 0; base < totalAccessoryBases; base++)
-                  ..._baseChips(context, base),
+                  _baseCard(context, base),
               ],
             ),
         ],
@@ -290,14 +291,135 @@ class _CompanionTile extends StatelessWidget {
 
   int get baseCount => accessoryKeys.map(baseIndexOf).toSet().length;
 
-  List<Widget> _baseChips(BuildContext context, int base) {
+  /// Satu kartu per base aksesoris (T-10, spec §15): warna tidak lagi
+  /// tampil sebagai item terpisah; ketuk base membuka popup ganti warna.
+  Widget _baseCard(BuildContext context, int base) {
     final theme = Theme.of(context);
+    final baseKey = '${companion.id}:$base';
     final variants = accessoryKeys
         .where((key) => baseIndexOf(key) == base)
         .toList();
     if (variants.isEmpty) {
-      return [
-        Chip(
+      return Chip(
+        visualDensity: VisualDensity.compact,
+        backgroundColor: Colors.transparent,
+        side: BorderSide(color: theme.colorScheme.outlineVariant),
+        avatar: Icon(
+          Icons.lock,
+          size: 14,
+          color: theme.colorScheme.onSurfaceVariant,
+        ),
+        label: Text(
+          '${companion.accessoryNames[base]} · '
+          '${base < streakAccessoryBases ? AppStrings.companionFromStreak : AppStrings.companionFromChest}',
+          style: TextStyle(color: theme.colorScheme.onSurfaceVariant),
+        ),
+      );
+    }
+    final wornKey = equippedKeys
+        .where((key) => basePart(key) == baseKey)
+        .firstOrNull;
+    final dotColor = Color(
+      accessoryColorOf(wornKey ?? _firstOwnedKey(base, variants))?.argb ??
+          0xFF888888,
+    );
+    final chip = ActionChip(
+      key: ValueKey('accessory-base-${companion.id}-$base'),
+      visualDensity: VisualDensity.compact,
+      onPressed: () => _showColorPopup(context, base, variants),
+      avatar: wornKey == null
+          ? Container(
+              width: 12,
+              height: 12,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: dotColor,
+              ),
+            )
+          : Icon(Icons.check_circle, size: 16, color: dotColor),
+      label: Text(companion.accessoryNames[base]),
+    );
+    return KeyedSubtree(
+      // Jangkar auto-scroll banner (T-02) kini per base, bukan per warna.
+      key: RewardAnchor.of(baseKey),
+      child: markedKeys.any(variants.contains)
+          // T-02: glow kuning di sekitar kartu hadiah baru.
+          ? DecoratedBox(
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(22),
+                boxShadow: [
+                  BoxShadow(
+                    color: AppColors.sunYellow.withValues(alpha: 0.95),
+                    blurRadius: 10,
+                    spreadRadius: 1.5,
+                  ),
+                ],
+              ),
+              child: chip,
+            )
+          : chip,
+    );
+  }
+
+  /// Varian pertama dalam urutan palet — dipakai titik warna bila base
+  /// terbuka tetapi belum dipasang.
+  String _firstOwnedKey(int base, List<String> variants) {
+    for (final color in accessoryColors) {
+      final key = accessoryKey(companion.id, base, color.id);
+      if (variants.contains(key)) return key;
+    }
+    return variants.first;
+  }
+
+  /// Popup ganti warna (T-10): warna terbuka tampil terang dan bisa
+  /// dipilih; warna terkunci redup dengan gembok, tidak bisa diketuk.
+  void _showColorPopup(BuildContext context, int base, List<String> variants) {
+    showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(companion.accessoryNames[base]),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              AppStrings.companionColorPopupHint,
+              style: Theme.of(dialogContext).textTheme.bodySmall,
+            ),
+            const SizedBox(height: 10),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final color in accessoryColors)
+                  _colorOption(dialogContext, base, color, variants),
+              ],
+            ),
+          ],
+        ),
+        actions: [
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: const Text(AppStrings.winActionClose),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _colorOption(
+    BuildContext dialogContext,
+    int base,
+    AccessoryColorDef color,
+    List<String> variants,
+  ) {
+    final theme = Theme.of(dialogContext);
+    final key = accessoryKey(companion.id, base, color.id);
+    if (!variants.contains(key)) {
+      return Opacity(
+        opacity: 0.45,
+        child: Chip(
+          key: ValueKey('color-locked-$key'),
           visualDensity: VisualDensity.compact,
           backgroundColor: Colors.transparent,
           side: BorderSide(color: theme.colorScheme.outlineVariant),
@@ -307,58 +429,37 @@ class _CompanionTile extends StatelessWidget {
             color: theme.colorScheme.onSurfaceVariant,
           ),
           label: Text(
-            '${companion.accessoryNames[base]} · '
-            '${base < streakAccessoryBases ? AppStrings.companionFromStreak : AppStrings.companionFromChest}',
+            color.name,
             style: TextStyle(color: theme.colorScheme.onSurfaceVariant),
           ),
         ),
-      ];
+      );
     }
-    return [
-      for (final key in variants)
-        markedKeys.contains(key)
-            // T-02: glow kuning di sekitar chip aksesoris/warna hadiah baru.
-            ? DecoratedBox(
-                key: GlobalObjectKey('reward-anchor-$key'),
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(22),
-                  boxShadow: [
-                    BoxShadow(
-                      color: AppColors.sunYellow.withValues(alpha: 0.95),
-                      blurRadius: 10,
-                      spreadRadius: 1.5,
-                    ),
-                  ],
-                ),
-                child: _chip(key),
-              )
-            : _chip(key),
-    ];
-  }
-
-  ActionChip _chip(String key) {
-    return ActionChip(
-      key: ValueKey('equip-$key'),
+    final worn = equippedKeys.contains(key);
+    final chip = ActionChip(
+      key: ValueKey('color-$key'),
       visualDensity: VisualDensity.compact,
-      onPressed: equippedKeys.contains(key)
-          ? () => onUnequip(key)
-          : () => onEquip(key),
-      avatar: equippedKeys.contains(key)
-          ? Icon(
-              Icons.check_circle,
-              size: 16,
-              color: Color(accessoryColorOf(key)?.argb ?? 0xFF888888),
-            )
+      onPressed: () {
+        if (worn) {
+          onUnequip(key);
+        } else {
+          onEquip(key);
+        }
+        Navigator.of(dialogContext).pop();
+      },
+      avatar: worn
+          ? Icon(Icons.check_circle, size: 16, color: Color(color.argb))
           : Container(
               width: 12,
               height: 12,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: Color(accessoryColorOf(key)?.argb ?? 0xFF888888),
+                color: Color(color.argb),
               ),
             ),
-      label: Text(accessoryLabel(key)),
+      label: Text(color.name),
     );
+    return markedKeys.contains(key) ? NewDotMark(child: chip) : chip;
   }
 }
 

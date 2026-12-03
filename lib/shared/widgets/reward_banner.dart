@@ -40,6 +40,16 @@ class RewardBannerItem {
   final List<String> markerIds;
 }
 
+/// Registry jangkar auto-scroll banner. Flutter ini membandingkan
+/// [GlobalObjectKey] dengan `identical(value)`, sehingga kunci yang dibuat
+/// ulang dari string yang tidak sama persis tidak pernah resolve; satu
+/// instans [GlobalKey] per id menjaga `currentContext` tetap berfungsi.
+abstract final class RewardAnchor {
+  static final Map<String, GlobalKey> _keys = <String, GlobalKey>{};
+
+  static GlobalKey of(String id) => _keys.putIfAbsent(id, GlobalKey.new);
+}
+
 /// Pembangun item per jenis hadiah; satu tempat untuk label, rute, dan id
 /// jangkar supaya orkestrator dan layar tidak meniru-niru aturan ini.
 abstract final class RewardBannerItems {
@@ -59,7 +69,8 @@ abstract final class RewardBannerItems {
     icon: Icons.auto_awesome,
     sound: Sfx.streak,
     route: '/collection',
-    focusId: key,
+    // T-10: kartu Koleksi dikelompokkan per base — jangkar = base-nya.
+    focusId: basePart(key),
     markerIds: [key],
   );
 
@@ -70,7 +81,7 @@ abstract final class RewardBannerItems {
         icon: base ? Icons.auto_awesome : Icons.palette,
         sound: Sfx.streak,
         route: '/collection',
-        focusId: key,
+        focusId: basePart(key),
         markerIds: [key],
       );
 
