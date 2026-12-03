@@ -1,4 +1,8 @@
+import 'dart:typed_data';
+import 'dart:ui' as ui;
+
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show RenderRepaintBoundary;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:terumbu_kita/core/constants/app_strings.dart';
 import 'package:terumbu_kita/core/constants/game_rules.dart';
@@ -236,4 +240,80 @@ void main() {
       expect(tester.takeException(), isNull);
     }
   });
+
+  // Regresi T-11 (spec §15): Topi Karang Blue Tang (base 3) dulu tidak
+  // pernah digambar karena renderer hanya mengenal base 0..2 mentah.
+  testWidgets('aksesoris base >= 3 tetap terlihat pada hewannya', (
+    tester,
+  ) async {
+    final bareTang = await _renderAvatar(tester, 'bluetang', const []);
+    final topiKarang = await _renderAvatar(tester, 'bluetang', const [
+      'bluetang:3:kuning',
+    ]);
+    expect(topiKarang, isNot(equals(bareTang)));
+
+    final bareNemo = await _renderAvatar(tester, 'nemo', const []);
+    for (final base in [3, 4, 5, 6, 7]) {
+      final worn = await _renderAvatar(tester, 'nemo', ['nemo:$base:biru']);
+      expect(
+        worn,
+        isNot(equals(bareNemo)),
+        reason: 'base $base tidak digambar',
+      );
+    }
+  });
+
+  testWidgets('base chest memakai slot visual base streak yang setara', (
+    tester,
+  ) async {
+    // Base 0 dan base 3 sama-sama slot kepala → render identik bila warna sama.
+    final streakHat = await _renderAvatar(tester, 'udang', const [
+      'udang:0:kuning',
+    ]);
+    final chestHat = await _renderAvatar(tester, 'udang', const [
+      'udang:3:kuning',
+    ]);
+    expect(chestHat, equals(streakHat));
+  });
+}
+
+/// Tangkapan piksel [CompanionAvatar] (seni prosedural deterministik:
+/// wiggle 0, tanpa flip) untuk membandingkan hasil render aksesoris.
+Future<Uint8List> _renderAvatar(
+  WidgetTester tester,
+  String animalId,
+  List<String> accessoryKeys,
+) async {
+  const shot = ValueKey('avatar-shot');
+  await tester.pumpWidget(
+    MaterialApp(
+      home: Scaffold(
+        body: Center(
+          child: RepaintBoundary(
+            key: shot,
+            child: CompanionAvatar(
+              animalId: animalId,
+              accessoryKeys: accessoryKeys,
+              diameter: 80,
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+  await tester.pumpAndSettle();
+  // Rasterisasi asli butuh zona non-fake: toImage/toByteData tidak pernah
+  // resolve di dalam fake-async standar testWidgets.
+  final bytes = await tester.runAsync(() async {
+    final image = await tester
+        .renderObject<RenderRepaintBoundary>(find.byKey(shot))
+        .toImage(pixelRatio: 2);
+    try {
+      final data = await image.toByteData(format: ui.ImageByteFormat.rawRgba);
+      return data!.buffer.asUint8List();
+    } finally {
+      image.dispose();
+    }
+  });
+  return bytes!;
 }
