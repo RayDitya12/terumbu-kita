@@ -126,6 +126,16 @@ abstract final class AppStrings {
     'stage_ekosistem': 'Ekosistem Laut',
   };
 
+  // Banner reward global (spec.md §15 T-02).
+  static const rewardBannerTitle = 'Kamu mendapatkan';
+  static const rewardBannerClose = 'Tutup hadiah';
+  static const rewardBannerOpen = 'Lihat hadiahnya';
+  static const rewardBannerNew = 'NEW';
+  static const rewardBannerFreeze = 'Streak freeze';
+  static const rewardBannerDecoration = 'Dekorasi terumbu baru';
+  static String rewardBannerXp(int amount) => 'bonus $amount XP';
+  static String rewardBannerBadge(String name) => 'Badge "$name"';
+
   // Win-State #1: terumbu pertama lahir (spec.md §3.3).
   static const winReefBornTitle = 'Terumbu pertamamu lahir!';
   static const winReefBornBody =

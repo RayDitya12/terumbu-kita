@@ -70,7 +70,8 @@ class _LogActionScreenState extends ConsumerState<LogActionScreen> {
     const sound = SoundService();
     sound.play(Sfx.action);
     if (outcome.leveledUp) sound.play(Sfx.levelUp);
-    if (!outcome.streakGrant.isEmpty) sound.play(Sfx.streak);
+    // SFX hadiah streak pindah ke banner T-02 (reward_banner) agar satu
+    // sumber suara untuk semua grant, tidak dobel dengan win-state.
     // T-01 (spec §15): menutup pop-up dengan silang = tetap di layar Catat
     // Aksi; hanya "Lihat terumbuku" yang membawa ke Home.
     final goHome = await showModalBottomSheet<bool>(

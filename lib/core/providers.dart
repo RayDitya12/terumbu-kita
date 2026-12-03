@@ -10,6 +10,7 @@ import '../data/models/quest.dart';
 import '../data/models/user_profile.dart';
 import '../data/mock/mock_data.dart';
 import '../data/repositories/local_storage_repository.dart';
+import '../shared/widgets/reward_banner.dart';
 import 'constants/game_rules.dart';
 import 'utils/chest.dart';
 import 'utils/clock.dart';
@@ -133,6 +134,10 @@ class ProgressNotifier extends Notifier<Progress> {
 
   LastActionSnapshot? _snapshot;
 
+  /// Snapshot aksi terakhir; dibaca GameOrchestrator untuk menarik kembali
+  /// pengumuman banner saat aksi dibatalkan (spec §15 T-02).
+  LastActionSnapshot? get pendingSnapshot => _snapshot;
+
   @override
   Progress build() => _initial;
 
@@ -199,11 +204,7 @@ class ProgressNotifier extends Notifier<Progress> {
       xpGained: outcome.xpGained,
       plasticGrams: outcome.grams,
     );
-    final addedBadges = <String>[
-      if (outcome.firstAction) 'penyelam_baru',
-      if (outcome.streakMilestone != null) 'streak_${outcome.streakMilestone}',
-      if (outcome.stageUp != null) 'stage_${outcome.stageUp!.name}',
-    ];
+    final addedBadges = outcome.addedBadges;
     final grant = outcome.streakGrant;
     _snapshot = LastActionSnapshot(
       logId: log.id,
@@ -561,19 +562,33 @@ class GameOrchestrator {
   final Ref _ref;
 
   /// Alur lengkap "catat aksi" (CD2 + CD7): log + progres, sinkron quest,
-  /// bayar hadiah quest bila baru selesai.
+  /// bayar hadiah quest bila baru selesai, umumkan hadiah lewat banner.
   Future<ActionOutcome?> recordAction(ActionType type) async {
     final outcome = await _ref.read(progressProvider.notifier).logAction(type);
     if (outcome == null) return null;
     await syncQuests(_ref.read(clockProvider).today);
+    // T-02 (spec §15): hewan/aksesoris streak yang dulu tanpa pop-up dan
+    // badge baru wajib muncul di banner global.
+    final grant = outcome.streakGrant;
+    _show([
+      if (grant.animalId != null) RewardBannerItems.animal(grant.animalId!),
+      if (grant.accessoryKey != null)
+        RewardBannerItems.streakAccessory(grant.accessoryKey!),
+      for (final badge in outcome.addedBadges) RewardBannerItems.badge(badge),
+    ]);
     return outcome;
   }
 
-  /// Alur "batalkan aksi": pulihkan progres, lalu segarkan quest.
+  /// Alur "batalkan aksi": pulihkan progres, segarkan quest, lalu tarik
+  /// pengumuman + penanda banner hadiah yang di-undo.
   Future<bool> cancelLastAction() async {
     final today = _ref.read(clockProvider).today;
+    final snapshot = _ref.read(progressProvider.notifier).pendingSnapshot;
     final done = await _ref.read(progressProvider.notifier).cancelLastAction();
-    if (done) await syncQuests(today);
+    if (done) {
+      await syncQuests(today);
+      _withdraw(snapshot);
+    }
     return done;
   }
 
@@ -586,7 +601,68 @@ class GameOrchestrator {
     if (completed != null) {
       await _ref.read(progressProvider.notifier).addBonusXp(completed.rewardXp);
       await const SoundService().play(Sfx.quest);
+      _show([RewardBannerItems.xp(completed.rewardXp, route: '/quest')]);
     }
+  }
+
+  /// Klaim XP mini-game; lewat orkestrator supaya jalur grant tunggal
+  /// selalu memicu banner T-02 (DoD §15.3).
+  Future<void> claimMiniGameXp(int amount) async {
+    if (amount <= 0) return;
+    await _ref.read(progressProvider.notifier).addBonusXp(amount);
+    _show([RewardBannerItems.xp(amount, route: '/profile')]);
+  }
+
+  /// Umumkan hadiah chest di banner. Dipanggil PEMANGGIL setelah dialog
+  /// reveal selesai (quests_screen) agar banner tidak menimpa animasi
+  /// buka chest; fakta laut bukan hadiah, tidak diumumkan.
+  void announceChestReward(ChestReward reward) {
+    final item = switch (reward.type) {
+      ChestRewardType.xp => RewardBannerItems.xp(reward.value, route: '/quest'),
+      ChestRewardType.freeze => RewardBannerItems.freeze(),
+      ChestRewardType.decoration => RewardBannerItems.decoration(),
+      ChestRewardType.accessoryBase =>
+        reward.accessoryKey == null
+            ? null
+            : RewardBannerItems.chestAccessory(
+                reward.accessoryKey!,
+                base: true,
+              ),
+      ChestRewardType.accessoryColor =>
+        reward.accessoryKey == null
+            ? null
+            : RewardBannerItems.chestAccessory(
+                reward.accessoryKey!,
+                base: false,
+              ),
+      ChestRewardType.fact => null,
+    };
+    if (item != null) _show([item]);
+  }
+
+  void _show(List<RewardBannerItem> items) {
+    if (items.isEmpty) return;
+    _ref.read(rewardMarksProvider.notifier).add([
+      for (final item in items) ...item.markerIds,
+    ]);
+    _ref.read(rewardBannerProvider.notifier).enqueue(items);
+  }
+
+  void _withdraw(LastActionSnapshot? snapshot) {
+    if (snapshot == null) return;
+    final markIds = {
+      for (final entry in snapshot.rewards)
+        if (entry.startsWith('animal:'))
+          'animal-${entry.substring('animal:'.length)}'
+        else
+          entry,
+      for (final badge in snapshot.badges) 'badge-$badge',
+    };
+    if (markIds.isEmpty) return;
+    _ref.read(rewardMarksProvider.notifier).remove(markIds);
+    _ref
+        .read(rewardBannerProvider.notifier)
+        .removeWhere((item) => markIds.contains(item.id));
   }
 
   /// Buka Mystery Chest lalu terapkan hadiahnya ke provider terkait.

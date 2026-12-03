@@ -88,7 +88,9 @@ class _MiniGameScreenState extends ConsumerState<MiniGameScreen> {
   }
 
   Future<void> _claimReward() async {
-    await ref.read(progressProvider.notifier).addBonusXp(_score * 2);
+    // T-02 (spec §15): klaim XP lewat orkestrator agar banner reward global
+    // ikut muncul untuk setiap grant.
+    await ref.read(gameOrchestratorProvider).claimMiniGameXp(_score * 2);
     if (mounted) context.pop();
   }
 
