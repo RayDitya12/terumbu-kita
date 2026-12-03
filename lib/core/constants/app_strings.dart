@@ -146,7 +146,6 @@ abstract final class AppStrings {
   static const rewardBannerOpen = 'Lihat hadiahnya';
   static const rewardBannerNew = 'NEW';
   static const rewardBannerFreeze = 'Streak freeze';
-  static const rewardBannerDecoration = 'Dekorasi terumbu baru';
   static String rewardBannerXp(int amount) => 'bonus $amount XP';
   static String rewardBannerBadge(String name) => 'Badge "$name"';
 
@@ -177,8 +176,6 @@ abstract final class AppStrings {
   static const chestRewardXp = 'bonus XP dari laut.';
   static const chestRewardFreeze =
       'Streak freeze! Satu hari terlewat tidak akan memutus streak.';
-  static const chestRewardDecoration = 'Dekorasi terumbu baru tersimpan.';
-  static const chestRewardFact = 'Fakta laut baru untukmu:';
   static const chestRewardAccessoryBase =
       'Aksesoris baru untuk hewan temanimu: ';
   static const chestRewardAccessoryColor =
@@ -191,8 +188,6 @@ abstract final class AppStrings {
       'saat penuh, slot-nya jatuh ke spin warna atau bonus 25 XP.';
   static const chestRateXp = 'Bonus XP 10';
   static const chestRateFreeze = 'Streak Freeze';
-  static const chestRateDecoration = 'Dekorasi terumbu';
-  static const chestRateFact = 'Fakta laut';
   static const chestRateAccessoryBase = 'Aksesoris baru (base + warna)';
   static const chestRateAccessoryColor = 'Warna aksesoris baru';
   static const companionFromStreak = 'streak';
@@ -234,7 +229,6 @@ abstract final class AppStrings {
   // Koleksi (spec.md §6.1 layar 8).
   static const collectionTitle = 'Koleksi';
   static const collectionSpecies = 'Spesies Karang';
-  static const collectionDecorations = 'Dekorasi';
   static const collectionBadges = 'Badge';
   static const collectionLocked = 'Terkunci';
   static const collectionSpeciesHint = 'Terbuka pada ';

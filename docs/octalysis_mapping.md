@@ -9,11 +9,11 @@ Status kolom: `belum` = belum ada kode, `sebagian` = ada tapi belum lengkap, `ja
 |---|---|---|---|---|---|
 | CD1 | Epic Meaning & Calling | Narasi "Jaga laut Indonesia", counter kolektif, kartu fakta | Splash, Home, Komunitas | sebagian | `features/onboarding/presentation/splash_screen.dart` (narasi); counter belum |
 | CD2 | Development & Accomplishment | XP, level, badge, target mingguan, progress terumbu | Log Aksi, Home | jadi | `core/utils/game_logic.dart`, `features/actions`, `features/home` (XP/streak/dampak hidup) |
-| CD3 | Empowerment of Creativity & Feedback | Glowing Choice, pilih tantangan, dekorasi | Onboarding, Koleksi | sebagian | `features/onboarding/presentation/glowing_choice_screen.dart`; dekorasi belum |
-| CD4 | Ownership & Possession | Terumbu pribadi, koleksi spesies/dekorasi | Home, Koleksi | sebagian | `shared/widgets/reef_scene.dart` + `reef_painter.dart` (terumbu hidup: tumbuh tiap aksi, spesies baru per tahap, burst saat log); dekorasi belum |
+| CD3 | Empowerment of Creativity & Feedback | Glowing Choice, pilih tantangan, ganti warna aksesoris | Onboarding, Koleksi | sebagian | `features/onboarding/presentation/glowing_choice_screen.dart`; warna aksesoris di `features/collection` |
+| CD4 | Ownership & Possession | Terumbu pribadi, koleksi spesies/hewan/aksesoris | Home, Koleksi | sebagian | `shared/widgets/reef_scene.dart` + `reef_painter.dart` (terumbu hidup: tumbuh tiap aksi, spesies baru per tahap, burst saat log) |
 | CD5 | Social Influence & Relatedness | Leaderboard mock, tim, share kartu | Komunitas, Dampak | jadi | `features/community` (leaderboard/tim/challenge mock), share mock di `features/impact` |
 | CD6 | Scarcity & Impatience | Spesies musiman, voucher kuota terbatas | Event, Hadiah | sebagian | `features/rewards` (kuota + label simulasi); event musiman Tahap 6 |
-| CD7 | Unpredictability & Curiosity | Mystery Chest, fakta acak, mini-game | Quest, Home | jadi | `core/utils/chest.dart`, `features/minigame` (Pilah Cepat 30 detik) |
+| CD7 | Unpredictability & Curiosity | Mystery Chest (XP/freeze/aksesoris), mini-game | Quest, Home | jadi | `core/utils/chest.dart`, `features/minigame` (Pilah Cepat 30 detik) |
 | CD8 | Loss & Avoidance | Karang memudar (−25/hari mulai hari ke-4, pulih dgn 1 aksi), streak + freeze | Home | jadi | `core/utils/game_logic.dart` (`reefHealthOn` + pemulihan via aksi), `reef_painter.dart` (warna memudar + cahaya/gelembung meredup) |
 
 ## Fitur Tahap 3 yang terlihat saat demo (2026-11-23)
@@ -24,14 +24,14 @@ Status kolom: `belum` = belum ada kode, `sebagian` = ada tapi belum lengkap, `ja
 - Persistensi: ActionLog + badge Collection tersimpan lokal dan terverifikasi lewat tes.
 
 ## Fitur Tahap 4 yang terlihat saat demo (2026-11-23)
-- Layar **Misi**: Daily Quest "3 aksi hari ini" dengan bar progres, hadiah +15 XP otomatis saat selesai (Win-State #4), target mingguan 5 aksi, dan **Mystery Chest** 1x/hari (undian XP/freeze/dekorasi/fakta, dialog hadiah).
+- Layar **Misi**: Daily Quest "3 aksi hari ini" dengan bar progres, hadiah +15 XP otomatis saat selesai (Win-State #4), target mingguan 5 aksi, dan **Mystery Chest** 1x/hari (undian XP/freeze/base/warna aksesoris, dialog hadiah).
 - Layar **Dampak**: total gram + padanan sedotan, grafik bar 7 hari (fl_chart), tombol share kartu dampak (simulasi toast).
 - Streak freeze dari chest langsung dipakai logika aksi (gap 1 hari terselamatkan).
 
 ## Fitur Tahap 5 yang terlihat saat demo (2026-11-23)
 - **Komunitas** (mock): counter kolektif nasional, leaderboard teman, tim + kontribusi, tantangan; tombol ke Hadiah.
 - **Hadiah** (mock): voucher dengan bar kuota terbatas + disclaimer simulasi, tombol tukar → toast simulasi.
-- **Koleksi**: spesies terbuka otomatis berdasar total aksi (kunci + syarat terlihat), dekorasi dari chest, badge dengan nama.
+- **Koleksi**: spesies terbuka otomatis berdasar total aksi (kunci + syarat terlihat), hewan + aksesoris dari streak/chest, badge dengan nama.
 - **Profil & Demo Mode**: gelar (Calon Penyelam → Penyelam Baru → Penjaga Karang), switch notifikasi (UI), maju 1/7 hari, isi data contoh 2 minggu (28 aksi), reset total → kembali ke splash.
 
 ## Fitur Tahap 6 yang terlihat saat demo (2026-11-23)
@@ -72,7 +72,7 @@ Status kolom: `belum` = belum ada kode, `sebagian` = ada tapi belum lengkap, `ja
 ## Revisi v0.3 Tahap 2 — banner reward global (spec §15 T-02, 2026-12-03)
 - **Banner global** di atas semua layar (`shared/widgets/reward_banner.dart`, dipasang di `MaterialApp.router.builder`): SETIAP hadiah memicu baris "Kamu mendapatkan X" — hewan/aksesoris streak, base/warna aksesoris chest, badge, streak freeze, bonus XP (quest, chest, mini-game). Hadiah streak yang dulu hanya teks kecil di Win-State kini selalu terumumkan. (CD2: pencapaian tidak lewat tanpa terlihat; CD4: panah langsung mengajak melihat koleksi.)
 - **Panah kanan** membuka halaman terkait + auto-scroll ke item: Koleksi (jangkar `GlobalObjectKey` + `Scrollable.ensureVisible`) atau tab Home untuk freeze; **silang kiri** menutup tanpa pindah. Antrean FIFO satu-item-sekaligus dengan penghitung "+N" — banner tidak punya auto-hide agar hadiah tak hilang diam-diam.
-- **Penanda baru** (sepanjang sesi): pil "NEW" pada tile hewan dan judul Dekorasi, glow kuning pada chip warna/aksesoris, titik merah pada chip badge dan judul Dekorasi. "Batalkan aksi" menarik kembali pengumuman + penanda hadiah yang di-undo; hadiah quest yang terlanjur dibayar tidak ditarik (spec §7.2 Unit A).
+- **Penanda baru** (sepanjang sesi): pil "NEW" pada tile hewan, glow kuning pada chip base aksesoris, titik merah pada chip badge. "Batalkan aksi" menarik kembali pengumuman + penanda hadiah yang di-undo; hadiah quest yang terlanjur dibayar tidak ditarik (spec §7.2 Unit A).
 - **SFX** pindah ke banner: satu suara per hadiah yang tampil (DoD §15.3 "terlihat dan terdengar"); SFX `streak` ganda di layar Catat Aksi dihapus. Suara final di-redesign tahap 7 (T-16).
 - Data contoh Demo Mode tidak membanjiri banner (grant batch tanpa pengumuman per item).
 

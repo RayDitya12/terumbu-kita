@@ -100,11 +100,12 @@ void main() {
       );
     });
 
-    test('tabel peluang di UI menjumlah 100%', () {
+    test('tabel peluang di UI menjumlah 100% (T-09: 60/20/8/12)', () {
       expect(chestDropRates.values.reduce((a, b) => a + b), closeTo(1.0, 1e-9));
-      expect(chestDropRates[ChestRewardType.xp], 0.40);
-      expect(chestDropRates[ChestRewardType.accessoryBase], 0.075);
-      expect(chestDropRates[ChestRewardType.accessoryColor], 0.15);
+      expect(chestDropRates[ChestRewardType.xp], 0.60);
+      expect(chestDropRates[ChestRewardType.freeze], 0.20);
+      expect(chestDropRates[ChestRewardType.accessoryBase], 0.08);
+      expect(chestDropRates[ChestRewardType.accessoryColor], 0.12);
     });
 
     test('undian dengan seed menghasilkan distribusi berbobot', () {
@@ -119,12 +120,10 @@ void main() {
         counts[reward.type] = (counts[reward.type] ?? 0) + 1;
       }
       // Collection statis: kedua slot aksesoris selalu bisa keluar.
-      expect(counts[ChestRewardType.xp], greaterThan(330));
-      expect(counts[ChestRewardType.freeze], greaterThan(110));
-      expect(counts[ChestRewardType.decoration], greaterThan(70));
-      expect(counts[ChestRewardType.fact], greaterThan(90));
+      expect(counts[ChestRewardType.xp], greaterThan(500));
+      expect(counts[ChestRewardType.freeze], greaterThan(150));
       expect(counts[ChestRewardType.accessoryBase], greaterThan(40));
-      expect(counts[ChestRewardType.accessoryColor], greaterThan(100));
+      expect(counts[ChestRewardType.accessoryColor], greaterThan(80));
       expect(counts.values.reduce((a, b) => a + b), 1000);
     });
 
@@ -138,41 +137,37 @@ void main() {
         ChestRewardType.xp,
       );
       final baseDrop = pickChestReward(
-        _SealedRandom(0.41),
+        _SealedRandom(0.65),
         collection: stocked,
       );
       expect(baseDrop.type, ChestRewardType.accessoryBase);
       expect(baseDrop.accessoryKey, 'udang:3:kuning');
 
       final colorDrop = pickChestReward(
-        _SealedRandom(0.50),
+        _SealedRandom(0.75),
         collection: stocked,
       );
       expect(colorDrop.type, ChestRewardType.accessoryColor);
       expect(colorDrop.accessoryKey, 'udang:0:biru');
 
       expect(
-        pickChestReward(_SealedRandom(0.70), collection: stocked).type,
+        pickChestReward(_SealedRandom(0.85), collection: stocked).type,
         ChestRewardType.freeze,
       );
       expect(
-        pickChestReward(_SealedRandom(0.80), collection: stocked).type,
-        ChestRewardType.decoration,
-      );
-      expect(
-        pickChestReward(_SealedRandom(0.90), collection: stocked).type,
-        ChestRewardType.fact,
+        pickChestReward(_SealedRandom(0.99), collection: stocked).type,
+        ChestRewardType.freeze,
       );
 
       // Koleksi kosong: tak ada hewan → base & warna mustahil → XP 25.
       final fallback = pickChestReward(
-        _SealedRandom(0.41),
+        _SealedRandom(0.65),
         collection: const Collection(),
       );
       expect(fallback.type, ChestRewardType.xp);
       expect(fallback.value, 25);
       final colorFallback = pickChestReward(
-        _SealedRandom(0.50),
+        _SealedRandom(0.75),
         collection: const Collection(),
       );
       expect(colorFallback.type, ChestRewardType.xp);

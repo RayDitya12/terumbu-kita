@@ -86,16 +86,6 @@ abstract final class RewardBannerItems {
     markerIds: ['badge-$badgeId'],
   );
 
-  static RewardBannerItem decoration() => const RewardBannerItem(
-    id: 'dekorasi',
-    label: AppStrings.rewardBannerDecoration,
-    icon: Icons.local_florist,
-    sound: Sfx.streak,
-    route: '/collection',
-    focusId: 'dekorasi',
-    markerIds: ['dekorasi'],
-  );
-
   static RewardBannerItem freeze() => const RewardBannerItem(
     id: 'freeze',
     label: AppStrings.rewardBannerFreeze,
@@ -150,7 +140,7 @@ final rewardBannerProvider =
     );
 
 /// Penanda "baru" persisten selama sesi: id hewan (`animal-udang`), key
-/// aksesoris (`udang:0:kuning`), badge (`badge-penyelam_baru`), `dekorasi`.
+/// aksesoris (`udang:0:kuning`), badge (`badge-penyelam_baru`).
 class RewardMarksNotifier extends Notifier<Set<String>> {
   @override
   Set<String> build() => const {};
@@ -343,7 +333,7 @@ class _RewardBannerCardState extends State<_RewardBannerCard> {
 }
 
 /// Ekor visual: pil "NEW" (hewan + aksesoris streak/chest) atau titik merah
-/// koral (badge, dekorasi) — spec.md §15 T-02.
+/// koral (badge) — spec.md §15 T-02.
 class NewMarkPill extends StatelessWidget {
   const NewMarkPill({super.key});
 

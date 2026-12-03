@@ -90,7 +90,7 @@ void main() {
 
     final reward = await container
         .read(gameOrchestratorProvider)
-        .openChest(today, rng: _SealedRandom(0.41));
+        .openChest(today, rng: _SealedRandom(0.65));
 
     expect(reward?.type, ChestRewardType.accessoryBase);
     expect(reward?.accessoryKey, 'udang:3:kuning');
@@ -115,7 +115,7 @@ void main() {
 
     final reward = await container
         .read(gameOrchestratorProvider)
-        .openChest(today, rng: _SealedRandom(0.50));
+        .openChest(today, rng: _SealedRandom(0.75));
 
     expect(reward?.type, ChestRewardType.accessoryColor);
     expect(reward?.accessoryKey, 'udang:0:biru');
@@ -137,11 +137,11 @@ void main() {
     final orchestrator = container.read(gameOrchestratorProvider);
 
     expect(
-      await orchestrator.openChest(today, rng: _SealedRandom(0.41)),
+      await orchestrator.openChest(today, rng: _SealedRandom(0.65)),
       isNotNull,
     );
     expect(
-      await orchestrator.openChest(today, rng: _SealedRandom(0.41)),
+      await orchestrator.openChest(today, rng: _SealedRandom(0.65)),
       isNull,
     );
     expect(

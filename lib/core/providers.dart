@@ -456,14 +456,6 @@ class CollectionNotifier extends Notifier<Collection> {
     await _repository.saveCollection(state);
   }
 
-  Future<void> addDecoration(String decorationId) async {
-    if (state.decorationsOwned.contains(decorationId)) return;
-    state = state.copyWith(
-      decorationsOwned: [...state.decorationsOwned, decorationId],
-    );
-    await _repository.saveCollection(state);
-  }
-
   Future<void> replaceAll() async {
     state = const Collection();
     await _repository.saveCollection(state);
@@ -612,12 +604,11 @@ class GameOrchestrator {
 
   /// Umumkan hadiah chest di banner. Dipanggil PEMANGGIL setelah dialog
   /// reveal selesai (quests_screen) agar banner tidak menimpa animasi
-  /// buka chest; fakta laut bukan hadiah, tidak diumumkan.
+  /// buka chest.
   void announceChestReward(ChestReward reward) {
     final item = switch (reward.type) {
       ChestRewardType.xp => RewardBannerItems.xp(reward.value, route: '/quest'),
       ChestRewardType.freeze => RewardBannerItems.freeze(),
-      ChestRewardType.decoration => RewardBannerItems.decoration(),
       ChestRewardType.accessoryBase =>
         reward.accessoryKey == null
             ? null
@@ -632,7 +623,6 @@ class GameOrchestrator {
                 reward.accessoryKey!,
                 base: false,
               ),
-      ChestRewardType.fact => null,
     };
     if (item != null) _show([item]);
   }
@@ -673,12 +663,6 @@ class GameOrchestrator {
         await _ref.read(progressProvider.notifier).addBonusXp(reward.value);
       case ChestRewardType.freeze:
         await _ref.read(progressProvider.notifier).addFreeze(reward.value);
-      case ChestRewardType.decoration:
-        await _ref
-            .read(collectionProvider.notifier)
-            .addDecoration('deco_${reward.value}');
-      case ChestRewardType.fact:
-        break; // fakta ditampilkan di UI, tidak perlu disimpan.
       case ChestRewardType.accessoryBase:
       case ChestRewardType.accessoryColor:
         if (reward.accessoryKey != null) {

@@ -11,7 +11,7 @@ import '../../../core/utils/streak_rewards.dart';
 import '../../../shared/widgets/companion_art.dart';
 import '../../../shared/widgets/reward_banner.dart';
 
-/// Koleksi pengguna (spec.md §6.1 layar 8): spesies, dekorasi, badge.
+/// Koleksi pengguna (spec.md §6.1 layar 8): spesies, hewan + aksesoris, badge.
 /// CD4: rasa memiliki; spesies terbuka bertahap lewat total aksi.
 /// T-02 (spec §15): layar tujuan banner reward — item hadiah terbaru diberi
 /// penanda (pil NEW / glow / titik merah) dan halaman meng-scrol otomatis
@@ -91,17 +91,6 @@ class _CollectionScreenState extends ConsumerState<CollectionScreen> {
               ],
             ),
             const SizedBox(height: 16),
-            _SectionTitle(
-              AppStrings.collectionDecorations,
-              marked: marks.contains('dekorasi'),
-            ),
-            Text(
-              key: const GlobalObjectKey('reward-anchor-dekorasi'),
-              '${collection.decorationsOwned.length} dekorasi tersimpan '
-              '(dari Mystery Chest).',
-              style: theme.textTheme.bodyMedium,
-            ),
-            const SizedBox(height: 16),
             _SectionTitle(AppStrings.collectionCompanions),
             for (final companion in streakCompanions)
               _CompanionTile(
@@ -150,26 +139,19 @@ class _CollectionScreenState extends ConsumerState<CollectionScreen> {
 }
 
 class _SectionTitle extends StatelessWidget {
-  const _SectionTitle(this.text, {this.marked = false});
+  const _SectionTitle(this.text);
 
   final String text;
 
-  /// Titik merah T-02: bagian ini baru saja kebagian hadiah.
-  final bool marked;
-
   @override
   Widget build(BuildContext context) {
-    final title = Text(
-      text,
-      style: Theme.of(context).textTheme.titleMedium
-          ?.copyWith(fontWeight: FontWeight.w800),
-    );
-    final row = marked
-        ? Row(children: [title, const SizedBox(width: 8), const NewMarkPill()])
-        : title;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 8),
-      child: marked ? NewDotMark(child: row) : row,
+      child: Text(
+        text,
+        style: Theme.of(context).textTheme.titleMedium
+            ?.copyWith(fontWeight: FontWeight.w800),
+      ),
     );
   }
 }

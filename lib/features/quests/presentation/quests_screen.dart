@@ -54,8 +54,6 @@ class _QuestsScreenState extends ConsumerState<QuestsScreen> {
     final labels = {
       ChestRewardType.xp: AppStrings.chestRateXp,
       ChestRewardType.freeze: AppStrings.chestRateFreeze,
-      ChestRewardType.decoration: AppStrings.chestRateDecoration,
-      ChestRewardType.fact: AppStrings.chestRateFact,
       ChestRewardType.accessoryBase: AppStrings.chestRateAccessoryBase,
       ChestRewardType.accessoryColor: AppStrings.chestRateAccessoryColor,
     };
