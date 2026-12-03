@@ -64,6 +64,11 @@ void main() {
     expect(find.textContaining('Topi Krill'), findsOneWidget);
     expect(find.byIcon(Icons.auto_awesome), findsOneWidget);
     expect(find.byKey(const Key('chest-reveal-rays')), findsOneWidget);
+    // Ikon memakai warna asli item yang didapat: kuning (0xFFFFC94D).
+    expect(
+      tester.widget<Icon>(find.byIcon(Icons.auto_awesome)).color,
+      const Color(0xFFFFC94D),
+    );
   });
 
   testWidgets('warna aksesoris baru: ikon palet + sinar berputar', (
@@ -79,5 +84,10 @@ void main() {
     );
     expect(find.byIcon(Icons.palette), findsOneWidget);
     expect(find.byKey(const Key('chest-reveal-rays')), findsOneWidget);
+    // Topi Krill Hijau → ikon di-tint warna hijau hadiah (0xFF63E6A6).
+    expect(
+      tester.widget<Icon>(find.byIcon(Icons.palette)).color,
+      const Color(0xFF63E6A6),
+    );
   });
 }

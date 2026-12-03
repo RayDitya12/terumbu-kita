@@ -100,6 +100,14 @@ class ChestRevealDialogState extends State<ChestRevealDialog>
       '${AppStrings.chestRewardAccessoryColor}${accessoryLabel(reward.accessoryKey ?? '')}',
   };
 
+  /// Warna ikon hadiah: hadiah aksesoris memakai warna asli item yang
+  /// didapat (mis. Topi Krill Hijau → hijau); sisanya warna coral tema.
+  Color _rewardColor(Color coral) {
+    if (!_isAccessory(widget.reward.type)) return coral;
+    final def = accessoryColorOf(widget.reward.accessoryKey ?? '');
+    return def == null ? coral : Color(def.argb);
+  }
+
   static IconData rewardIcon(ChestRewardType type) => switch (type) {
     ChestRewardType.xp => Icons.star,
     ChestRewardType.freeze => Icons.ac_unit,
@@ -148,25 +156,6 @@ class ChestRevealDialogState extends State<ChestRevealDialog>
                     child: Stack(
                       alignment: Alignment.center,
                       children: [
-                        // Letupan cahaya saat kotak terbuka.
-                        Opacity(
-                          opacity: t < _burstAt
-                              ? 0
-                              : (reveal * 0.9).clamp(0.0, 1.0),
-                          child: Container(
-                            width: 120 * (0.6 + reveal),
-                            height: 120 * (0.6 + reveal),
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              gradient: RadialGradient(
-                                colors: [
-                                  coral.withValues(alpha: 0.55),
-                                  coral.withValues(alpha: 0.0),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ),
                         GestureDetector(
                           key: const Key('chest-reveal-box'),
                           behavior: HitTestBehavior.opaque,
@@ -199,8 +188,8 @@ class ChestRevealDialogState extends State<ChestRevealDialog>
                       child: Column(
                         children: [
                           SizedBox(
-                            height: 96,
-                            width: 96,
+                            height: 140,
+                            width: 140,
                             child: Stack(
                               alignment: Alignment.center,
                               children: [
@@ -208,17 +197,17 @@ class ChestRevealDialogState extends State<ChestRevealDialog>
                                   IgnorePointer(
                                     child: CustomPaint(
                                       key: const Key('chest-reveal-rays'),
-                                      size: const Size(96, 96),
+                                      size: const Size(140, 140),
                                       painter: _RaysPainter(
                                         rotation: _spin.value * 2 * math.pi,
-                                        color: coral,
+                                        color: _rewardColor(coral),
                                       ),
                                     ),
                                   ),
                                 Icon(
                                   rewardIcon(widget.reward.type),
-                                  size: 44,
-                                  color: coral,
+                                  size: 96,
+                                  color: _rewardColor(coral),
                                 ),
                               ],
                             ),
