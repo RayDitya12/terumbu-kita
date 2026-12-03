@@ -76,6 +76,11 @@ Status kolom: `belum` = belum ada kode, `sebagian` = ada tapi belum lengkap, `ja
 - **SFX** pindah ke banner: satu suara per hadiah yang tampil (DoD §15.3 "terlihat dan terdengar"); SFX `streak` ganda di layar Catat Aksi dihapus. Suara final di-redesign tahap 7 (T-16).
 - Data contoh Demo Mode tidak membanjiri banner (grant batch tanpa pengumuman per item).
 
+## Revisi v0.3 Tahap 3 — jadwal pasti hadiah streak (spec §15 T-04, 2026-12-03)
+- **Undian peluang dihapus.** `rollStreakRewards` + `accessoryChance` + horizon hari-50 diganti tabel pasti `streakRewardSchedule`: hewan udang (hari 1), nemo (hari 3), bluetang (hari 7), lalu 9 base aksesoris streak (3 per hewan, base terbuka urut) pada hari 2, 4, 5, 8, 10, 13, 16, 20, 30; warna sudah ditentukan per entri supaya roadmap bisa menampilkan hadiah yang akan datang. Setelah hari 30 tidak ada hadiah streak baru. (CD2: prestasi terasa adil — konsistensi, bukan keberuntungan; CD6: jadwal yang terlihat bikin menanti hari berikutnya.)
+- **Engine:** `applyAction` tidak lagi menerima `rewardRng` — grant murni fungsi hari streak + koleksi (idempoten, item yang sudah dimiliki tidak diberikan ulang saat streak dibangun kembali). Demo Mode ikut deterministik tanpa seed.
+- **Simulasi hari-50** di tes kini membuktikan jadwal selesai tepat di hari 30 dan hari 31..50 nihil hadiah.
+
 ## Catatan
 - Black Hat (CD6–8) tidak boleh menghukum: pesan kehilangan bernada ajakan, streak freeze selalu tersedia maks 2.
 - Teks UI: `lib/core/constants/app_strings.dart`; angka game: `lib/core/constants/game_rules.dart`; angka dampak: `lib/core/constants/impact_constants.dart` (asumsi, perlu sumber).

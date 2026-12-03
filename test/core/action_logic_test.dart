@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:flutter_test/flutter_test.dart';
 import 'package:terumbu_kita/core/constants/game_rules.dart';
 import 'package:terumbu_kita/core/utils/game_logic.dart';
@@ -311,30 +309,19 @@ void main() {
     });
   });
 
-  group('streakGrant pada applyAction (hewan pendamping streak)', () {
-    test('tanpa rng disuntik (jalur replay log): tidak ada grant', () {
+  group('streakGrant pada applyAction (jadwal pasti, spec §15 T-04)', () {
+    test('hari streak 1: Udang, tanpa aksesoris', () {
       final outcome = applyAction(
         progress: const Progress(),
         type: ActionType.tumbler,
         today: day(0),
         typesCompletedToday: 1,
-      );
-      expect(outcome.streakGrant.isEmpty, isTrue);
-    });
-
-    test('hari streak 1: Udang unlocked, tanpa roll aksesoris', () {
-      final outcome = applyAction(
-        progress: const Progress(),
-        type: ActionType.tumbler,
-        today: day(0),
-        typesCompletedToday: 1,
-        rewardRng: _ZeroRandom(), // nextDouble 0 < 0 = false, hari < 4.
       );
       expect(outcome.streakGrant.animalId, 'udang');
       expect(outcome.streakGrant.accessoryKey, isNull);
     });
 
-    test('hari streak naik → roll; hari sama (streak tetap) → tanpa roll', () {
+    test('streak naik → hadiah sesuai tabel; hari sama → tanpa grant', () {
       final base = Progress(streak: 3, lastActionDate: day(0));
       final naik = applyAction(
         progress: base,
@@ -342,10 +329,9 @@ void main() {
         today: day(1),
         typesCompletedToday: 1,
         collection: const Collection(animalsOwned: ['udang', 'nemo']),
-        rewardRng: _ZeroRandom(),
       );
-      // Peluang hari 4 = 0.45 > 0 → pasti drop, hewan paling sedikit: udang.
-      expect(naik.streakGrant.accessoryKey, 'udang:0:kuning');
+      // Hari 4 pada jadwal: nemo base 0 warna hijau — pasti, tanpa undian.
+      expect(naik.streakGrant.accessoryKey, 'nemo:0:hijau');
 
       final hariSama = applyAction(
         progress: base,
@@ -353,24 +339,22 @@ void main() {
         today: day(0),
         typesCompletedToday: 2,
         collection: const Collection(animalsOwned: ['udang', 'nemo']),
-        rewardRng: _ZeroRandom(),
       );
       expect(hariSama.streakGrant.isEmpty, isTrue);
     });
+
+    test('item jadwal yang sudah dimiliki tidak diberikan ulang', () {
+      final outcome = applyAction(
+        progress: Progress(streak: 3, lastActionDate: day(0)),
+        type: ActionType.tumbler,
+        today: day(1),
+        typesCompletedToday: 1,
+        collection: const Collection(
+          animalsOwned: ['udang', 'nemo'],
+          accessoriesOwned: ['nemo:0:hijau'],
+        ),
+      );
+      expect(outcome.streakGrant.isEmpty, isTrue);
+    });
   });
-}
-
-/// Random deterministik: selalu 0 (peluang selalu kena, indeks 0).
-class _ZeroRandom implements math.Random {
-  @override
-  double nextDouble() => 0;
-
-  @override
-  int nextInt(int max) => 0;
-
-  @override
-  bool nextBool() => true;
-
-  @override
-  noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }

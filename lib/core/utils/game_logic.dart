@@ -93,8 +93,9 @@ class ActionOutcome {
   /// 3/7/30 bila streak menyentuh penanda Win-State #3.
   final int? streakMilestone;
 
-  /// Hadiah hewan/aksesoris streak hari ini (kosong bila streak tak naik
-  /// atau pemanggil tidak menyuntik [Collection] + [math.Random]).
+  /// Hadiah hewan/aksesoris streak hari ini sesuai jadwal pasti
+  /// (spec §15 T-04); kosong bila streak tak naik atau hari itu tanpa
+  /// entri jadwal.
   final StreakGrant streakGrant;
 
   /// Badge yang lahir dari aksi ini (Win-State #2/#3) — dipakai Collection
@@ -197,7 +198,6 @@ ActionOutcome applyAction({
   required DateTime today,
   required int typesCompletedToday,
   Collection collection = const Collection(),
-  math.Random? rewardRng,
 }) {
   // CD2 + CD7: Hari Sempurna — keenam jenis aksi tercatat dalam sehari.
   final perfectDay = typesCompletedToday >= ActionType.values.length;
@@ -243,15 +243,11 @@ ActionOutcome applyAction({
     totalActions: progress.totalActions + 1,
   );
 
-  // Hadiah streak hanya saat streak benar-benar naik ke hari berikutnya;
-  // tanpa rng yang disuntik (mis. replay log) tidak ada roll sama sekali.
+  // Hadiah streak (jadwal pasti T-04) hanya saat streak benar-benar naik
+  // ke hari berikutnya; pemanggil replay log memakai hanya [progress].
   final streakWentUp = streak > progress.streak;
-  final grant = rewardRng != null && streakWentUp
-      ? rollStreakRewards(
-          streakDay: streak,
-          collection: collection,
-          rng: rewardRng,
-        )
+  final grant = streakWentUp
+      ? streakRewardForDay(streak, collection: collection)
       : const StreakGrant();
 
   const milestones = [3, 7, 30];

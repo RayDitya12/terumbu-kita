@@ -34,238 +34,146 @@ void main() {
     equipped: equipped,
   );
 
-  group('unlock hewan pasti (hari 1/3/7)', () {
-    test('hari 1 udang, hari 3 nemo, hari 7 bluetang', () {
-      var collection = const Collection();
-      final day1 = rollStreakRewards(
-        streakDay: 1,
-        collection: collection,
-        rng: _FixedRandom([0.99]),
+  group('jadwal pasti 30 hari (spec §15 T-04)', () {
+    test('3 hewan (1/3/7) + 9 base aksesoris, 3 per hewan base naik urut', () {
+      final animals = streakRewardSchedule.where((e) => e.isAnimal).toList();
+      expect([for (final e in animals) e.day], [1, 3, 7]);
+      expect(
+        [for (final e in animals) e.animalId],
+        ['udang', 'nemo', 'bluetang'],
       );
-      expect(day1.animalId, 'udang');
-      expect(day1.accessoryKey, isNull); // hari < 4: tidak ada roll.
-      collection = day1.applyTo(collection);
 
-      final day3 = rollStreakRewards(
-        streakDay: 3,
-        collection: collection,
-        rng: _FixedRandom([0.99]),
-      );
-      expect(day3.animalId, 'nemo');
-      collection = day3.applyTo(collection);
-
-      final day7 = rollStreakRewards(
-        streakDay: 7,
-        collection: collection,
-        rng: _FixedRandom([0.99]),
-      );
-      expect(day7.animalId, 'bluetang');
-    });
-
-    test('hewan yang sudah dimiliki tidak diberikan ulang', () {
-      final grant = rollStreakRewards(
-        streakDay: 1,
-        collection: owned(animals: ['udang']),
-        rng: _FixedRandom([0.99]),
-      );
-      expect(grant.animalId, isNull);
-    });
-
-    test('streak putus lalu jalan lagi: tanpa unlock baru', () {
-      final grant = rollStreakRewards(
-        streakDay: 1,
-        collection: owned(animals: ['udang', 'nemo', 'bluetang']),
-        rng: _FixedRandom([0.99]),
-      );
-      expect(grant.isEmpty, isTrue);
-    });
-  });
-
-  group('peluang aksesoris menurun (CD7, disetel s.d. hari 50)', () {
-    test('nol sebelum hari 4; 45% di hari 4; turun 6pp/hari; lantai 8%', () {
-      expect(accessoryChance(3), 0);
-      expect(accessoryChance(4), closeTo(0.45, 1e-9));
-      expect(accessoryChance(5), closeTo(0.39, 1e-9));
-      expect(accessoryChance(10), closeTo(0.09, 1e-9));
-      expect(accessoryChance(11), closeTo(0.08, 1e-9));
-      expect(accessoryChance(50), closeTo(0.08, 1e-9));
-    });
-
-    test('peluang monoton tidak naik terhadap hari', () {
-      for (var day = 4; day < balanceHorizonDay; day++) {
-        expect(
-          accessoryChance(day + 1),
-          lessThanOrEqualTo(accessoryChance(day)),
-        );
-      }
-    });
-  });
-
-  group('pemilihan hewan & batas 3 aksesoris', () {
-    test('roll berputar dari hewan dengan aksesoris paling sedikit', () {
-      var collection = owned(
-        animals: ['udang', 'nemo', 'bluetang'],
-        acc: ['udang:0:kuning', 'udang:1:biru', 'nemo:0:pink'],
-      );
-      // always-hit: hewan terpilih = nemo (1) vs bluetang (0) → bluetang.
-      final grant = rollStreakRewards(
-        streakDay: 8,
-        collection: collection,
-        rng: _FixedRandom([0, 0]),
-      );
-      expect(grant.accessoryKey, startsWith('bluetang:0:'));
-      collection = grant.applyTo(collection);
-
-      // Sekarang semua punya 1... udang 2, nemo 1, bluetang 1 → nemo/bluetang
-      // seri 1; nemo lebih dulu dibuka → nemo.
-      final next = rollStreakRewards(
-        streakDay: 9,
-        collection: collection,
-        rng: _FixedRandom([0, 0]),
-      );
-      expect(next.accessoryKey, startsWith('nemo:1:'));
-    });
-
-    test('hari 4 drop pertama selalu untuk udang (baru punya udang)', () {
-      final collection = owned(animals: ['udang', 'nemo']);
-      final grant = rollStreakRewards(
-        streakDay: 4,
-        collection: collection,
-        rng: _FixedRandom([0, 0]),
-      );
-      expect(grant.accessoryKey, 'udang:0:kuning');
-    });
-
-    test('kap 3 per hewan: tidak ada lagi drop saat semua penuh', () {
-      final collection = owned(
-        animals: ['udang', 'nemo', 'bluetang'],
-        acc: [
-          'udang:0:kuning',
-          'udang:1:biru',
-          'udang:2:ungu',
-          'nemo:0:kuning',
-          'nemo:1:biru',
-          'nemo:2:ungu',
-          'bluetang:0:kuning',
-          'bluetang:1:biru',
-          'bluetang:2:ungu',
-        ],
-      );
-      final grant = rollStreakRewards(
-        streakDay: 12,
-        collection: collection,
-        rng: _FixedRandom([0, 0]), // selalu hit → tetap tidak ada hadiah.
-      );
-      expect(grant.isEmpty, isTrue);
-    });
-  });
-
-  group('simulasi streak 50 hari', () {
-    test('seed tetap: tiap hewan <= 3 aksesoris, total masuk akal', () {
-      var collection = const Collection();
-      final rng = math.Random(7);
-      var totalAccessories = 0;
-      for (var day = 1; day <= 50; day++) {
-        final grant = rollStreakRewards(
-          streakDay: day,
-          collection: collection,
-          rng: rng,
-        );
-        collection = grant.applyTo(collection);
-        totalAccessories += grant.accessoryKey == null ? 0 : 1;
-      }
-      expect(collection.animalsOwned, ['udang', 'nemo', 'bluetang']);
+      final accessories = streakRewardSchedule
+          .where((e) => !e.isAnimal)
+          .toList();
+      expect(accessories.length, 9);
       for (final animalId in ['udang', 'nemo', 'bluetang']) {
-        final count = collection.accessoriesOwned
-            .where((key) => key.startsWith('$animalId:'))
-            .length;
-        expect(count, lessThanOrEqualTo(maxAccessoriesPerAnimal));
+        final bases = accessories
+            .where((e) => e.animalId == animalId)
+            .map((e) => e.accessoryBase)
+            .toList();
+        expect(bases, [0, 1, 2], reason: '$animalId: 3 base urut');
       }
-      // Peluang hari 4..50 menjumlah ~5; longgarkan 1..9 agar tak rapuh.
-      expect(totalAccessories, inInclusiveRange(1, 9));
-      // Semua key unik (base indeks != duplikat warna kebetulan).
-      expect(collection.accessoriesOwned.toSet().length, totalAccessories);
     });
 
-    test('always-hit sampai hari 50: tepat 9 aksesoris, base naik urut', () {
-      var collection = const Collection();
-      final rng = _FixedRandom([0, 0]);
-      for (var day = 1; day <= balanceHorizonDay; day++) {
-        collection = rollStreakRewards(
-          streakDay: day,
-          collection: collection,
-          rng: rng,
-        ).applyTo(collection);
+    test(
+      'hari unik 1..30; semua key valid, terurut naik, dan tak duplikat',
+      () {
+        final days = [for (final e in streakRewardSchedule) e.day];
+        expect(days.toSet().length, days.length);
+        for (final day in days) {
+          expect(day, inInclusiveRange(1, 30));
+        }
+        final keys = [
+          for (final e in streakRewardSchedule)
+            if (!e.isAnimal) e.accessoryKey!,
+        ];
+        expect(keys.toSet().length, keys.length);
+        for (final key in keys) {
+          expect(accessoryColorOf(key), isNotNull, reason: key);
+          final base = baseIndexOf(key);
+          expect(base, inInclusiveRange(0, streakAccessoryBases - 1));
+        }
+      },
+    );
+
+    test(
+      'entri per hari sesuai tabel: hewan dan aksesoris base+warna tetap',
+      () {
+        expect(
+          streakRewardForDay(1, collection: const Collection()).animalId,
+          'udang',
+        );
+        expect(
+          streakRewardForDay(3, collection: owned(animals: ['udang'])).animalId,
+          'nemo',
+        );
+        expect(
+          streakRewardForDay(
+            7,
+            collection: owned(animals: ['udang', 'nemo']),
+          ).animalId,
+          'bluetang',
+        );
+        expect(
+          streakRewardForDay(
+            2,
+            collection: owned(animals: ['udang']),
+          ).accessoryKey,
+          'udang:0:kuning',
+        );
+        expect(
+          streakRewardForDay(
+            4,
+            collection: owned(animals: ['udang', 'nemo']),
+          ).accessoryKey,
+          'nemo:0:hijau',
+        );
+        expect(
+          streakRewardForDay(
+            30,
+            collection: owned(animals: ['bluetang']),
+          ).accessoryKey,
+          'bluetang:2:pink',
+        );
+      },
+    );
+
+    test('hari tanpa entri jadwal → grant kosong', () {
+      for (final day in [6, 9, 11, 15, 21, 29, 31, 40, 50]) {
+        expect(
+          streakRewardForDay(day, collection: const Collection()).isEmpty,
+          isTrue,
+          reason: 'hari $day tidak ada di jadwal',
+        );
       }
-      expect(collection.accessoriesOwned.length, 9);
+    });
+
+    test('item yang sudah dimiliki tidak diberikan ulang (streak diulang)', () {
+      expect(
+        streakRewardForDay(1, collection: owned(animals: ['udang'])).isEmpty,
+        isTrue,
+      );
+      expect(
+        streakRewardForDay(
+          2,
+          collection: owned(acc: ['udang:0:kuning']),
+        ).isEmpty,
+        isTrue,
+      );
+    });
+  });
+
+  group('simulasi streak 1..50 dengan jadwal pasti', () {
+    test('hari 30: tepat 3 hewan + 9 aksesoris; auto-equip base pertama; '
+        'hari 31..50 tanpa hadiah baru', () {
+      var collection = const Collection();
+      var grants = 0;
+      for (var day = 1; day <= 30; day++) {
+        final grant = streakRewardForDay(day, collection: collection);
+        if (!grant.isEmpty) grants++;
+        collection = grant.applyTo(collection);
+      }
+      expect(grants, streakRewardSchedule.length);
+      expect(collection.animalsOwned, ['udang', 'nemo', 'bluetang']);
       for (final animalId in ['udang', 'nemo', 'bluetang']) {
         final bases = collection.accessoriesOwned
             .where((key) => key.startsWith('$animalId:'))
-            .map((key) => key.split(':')[1])
+            .map(baseIndexOf)
             .toList();
-        expect(bases, ['0', '1', '2']);
+        expect(bases..sort(), [0, 1, 2], reason: animalId);
       }
-    });
-  });
+      // Base 0..2 memakai slot visual berbeda → semua hadiah terpasang.
+      expect(collection.equipped.toSet(), collection.accessoriesOwned.toSet());
 
-  group('streak hanya menghitung base 0..2', () {
-    test('base chest (3..7) tidak memengaruhi pemilihan & kap streak', () {
-      final collection = owned(
-        animals: ['udang', 'nemo', 'bluetang'],
-        acc: [
-          'udang:0:kuning',
-          'udang:1:biru',
-          'udang:3:pink',
-          'udang:4:ungu',
-          'udang:5:oranye',
-          'nemo:0:kuning',
-        ],
-      );
-      // udang punya 2 base streak (bukan 5), nemo 1, bluetang 0 → bluetang.
-      final toBluetang = rollStreakRewards(
-        streakDay: 8,
-        collection: collection,
-        rng: _FixedRandom([0, 0]),
-      );
-      expect(toBluetang.accessoryKey, startsWith('bluetang:0:'));
-
-      // Setelah bluetang 1 dan nemo tetap 1: seri dimenangkan nemo (lebih
-      // dulu dibuka); udang tetap boleh dapat base 2 meski total 5 key.
-      final afterBluetang = toBluetang.applyTo(collection);
-      final next = rollStreakRewards(
-        streakDay: 9,
-        collection: afterBluetang,
-        rng: _FixedRandom([0, 0]),
-      );
-      expect(next.accessoryKey, startsWith('nemo:1:'));
-
-      final nemoFull = next.applyTo(afterBluetang);
-      final bluetangNext = rollStreakRewards(
-        streakDay: 10,
-        collection: nemoFull,
-        rng: _FixedRandom([0, 0]),
-      );
-      // bluetang paling sedikit (1 vs udang 2 & nemo 2) → bluetang:1.
-      expect(bluetangNext.accessoryKey, startsWith('bluetang:1:'));
-
-      // Udang (2 streak + 3 chest) tetap boleh dapat base 2: bila ia
-      // paling sedikit sendiri, kap dihitung dari base streak saja.
-      final udangOnly = owned(
-        animals: ['udang'],
-        acc: [
-          'udang:0:kuning',
-          'udang:1:biru',
-          'udang:3:pink',
-          'udang:4:ungu',
-          'udang:5:oranye',
-        ],
-      );
-      final udangDrop = rollStreakRewards(
-        streakDay: 10,
-        collection: udangOnly,
-        rng: _FixedRandom([0, 0]),
-      );
-      expect(udangDrop.accessoryKey, startsWith('udang:2:'));
+      for (var day = 31; day <= 50; day++) {
+        expect(
+          streakRewardForDay(day, collection: collection).isEmpty,
+          isTrue,
+          reason: 'hari $day harus tanpa hadiah',
+        );
+      }
+      expect(collection.accessoriesOwned.length, 9);
     });
   });
 
@@ -433,13 +341,10 @@ void main() {
       expect(autoEquipGrant(later, null).equipped, ['udang:1:biru']);
     });
 
-    test('StreakGrant.applyTo otomatis memasang aksesoris pertama', () {
+    test('StreakGrant.applyTo otomatis memasang aksesoris jadwal', () {
       final collection = owned(animals: ['udang'], acc: ['udang:0:kuning']);
-      final grant = rollStreakRewards(
-        streakDay: 5,
-        collection: collection,
-        rng: _FixedRandom([0, 0]),
-      );
+      final grant = streakRewardForDay(5, collection: collection);
+      expect(grant.accessoryKey, 'udang:1:biru');
       final updated = grant.applyTo(collection);
       expect(
         updated.accessoriesOwned.length,
@@ -471,12 +376,11 @@ void main() {
     test('8 base & 6 warna per hewan eventually tercapai; null saat penuh', () {
       var collection = const Collection();
       final rng = math.Random(11);
-      // Streak 50 hari always-hit → base 0..2 tiap hewan pasti terisi.
-      for (var day = 1; day <= balanceHorizonDay; day++) {
-        collection = rollStreakRewards(
-          streakDay: day,
+      // Jadwal streak 30 hari → base 0..2 tiap hewan pasti terisi.
+      for (var day = 1; day <= 30; day++) {
+        collection = streakRewardForDay(
+          day,
           collection: collection,
-          rng: _FixedRandom([0, 0]),
         ).applyTo(collection);
       }
       // 400 chest: base drop lalu spin warna, fallback XP saat null.
