@@ -24,9 +24,14 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     final repository = await LocalStorageRepository.create();
     final today = Clock(offsetDays: 0).today;
+    // Jam "sekarang" dipatok siang hari agar log rekaman selalu sesudah
+    // seed (07:00/08:00) — tanpa ini tes batalkan gagal bila CI berjalan
+    // sebelum pukul 07:00 UTC.
+    final noon = today.add(const Duration(hours: 12));
     final types = [ActionType.tumbler, ActionType.tote];
     return ProviderContainer(
       overrides: [
+        clockProvider.overrideWith((ref) => Clock(timeSource: () => noon)),
         storageRepositoryProvider.overrideWithValue(repository),
         settingsProvider.overrideWith(
           () => SettingsNotifier(repository, const AppSettings()),
