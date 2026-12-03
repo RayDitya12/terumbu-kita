@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../shared/widgets/sea_app_bar.dart';
 
 import '../../../core/constants/app_strings.dart';
+import '../../../core/constants/game_rules.dart';
 import '../../../core/providers.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
@@ -95,6 +96,7 @@ class _CollectionScreenState extends ConsumerState<CollectionScreen> {
             for (final companion in streakCompanions)
               _CompanionTile(
                 companion: companion,
+                displayName: companionDisplay(collection, companion.id),
                 owned: collection.animalsOwned.contains(companion.id),
                 accessoryKeys: collection.accessoriesOwned
                     .where((key) => key.startsWith('${companion.id}:'))
@@ -115,6 +117,9 @@ class _CollectionScreenState extends ConsumerState<CollectionScreen> {
                       .read(profileProvider.notifier)
                       .save(profile.copyWith(selectedCompanion: companion.id));
                 },
+                onRename: (name) => ref
+                    .read(collectionProvider.notifier)
+                    .renameAnimal(companion.id, name),
               ),
             const SizedBox(height: 16),
             _SectionTitle(AppStrings.collectionBadges),
@@ -220,6 +225,7 @@ class _BadgeChip extends StatelessWidget {
 class _CompanionTile extends StatelessWidget {
   const _CompanionTile({
     required this.companion,
+    required this.displayName,
     required this.owned,
     required this.accessoryKeys,
     required this.equippedKeys,
@@ -227,11 +233,15 @@ class _CompanionTile extends StatelessWidget {
     required this.onUnequip,
     required this.isAvatar,
     required this.onMakeAvatar,
+    required this.onRename,
     this.markedKeys = const {},
     this.showNew = false,
   });
 
   final CompanionDef companion;
+
+  /// Nama kustom bila pernah diganti (T-13), selain itu nama bawaan.
+  final String displayName;
   final bool owned;
   final List<String> accessoryKeys;
   final List<String> equippedKeys;
@@ -239,6 +249,7 @@ class _CompanionTile extends StatelessWidget {
   final ValueChanged<String> onUnequip;
   final bool isAvatar;
   final VoidCallback onMakeAvatar;
+  final ValueChanged<String> onRename;
 
   /// Key aksesoris hadiah baru (T-02) → chip-nya diberi glow.
   final Set<String> markedKeys;
@@ -272,14 +283,26 @@ class _CompanionTile extends StatelessWidget {
               else
                 const Icon(Icons.lock_outline),
               const SizedBox(width: 10),
-              Text(
-                companion.name,
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  fontWeight: FontWeight.w700,
-                  color: owned ? AppColors.ink : null,
+              Flexible(
+                child: Text(
+                  displayName,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    fontWeight: FontWeight.w700,
+                    color: owned ? AppColors.ink : null,
+                  ),
                 ),
               ),
               if (showNew) ...[const SizedBox(width: 8), const NewMarkPill()],
+              if (owned)
+                IconButton(
+                  key: ValueKey('companion-rename-${companion.id}'),
+                  tooltip: AppStrings.companionRename,
+                  icon: const Icon(Icons.edit_outlined, size: 18),
+                  visualDensity: VisualDensity.compact,
+                  onPressed: () => _showRenameDialog(context),
+                ),
               const Spacer(),
               if (owned && !isAvatar)
                 TextButton(
@@ -322,6 +345,22 @@ class _CompanionTile extends StatelessWidget {
   }
 
   int get baseCount => accessoryKeys.map(baseIndexOf).toSet().length;
+
+  /// Dialog ganti nama hewan (spec §15 T-13). Kosong = kembali ke nama
+  /// bawaan; penyimpanan dan pemotongan panjang ditangani notifier.
+  void _showRenameDialog(BuildContext context) {
+    showDialog<void>(
+      context: context,
+      builder: (dialogContext) => _RenameDialog(
+        companion: companion,
+        displayName: displayName,
+        onSave: (name) {
+          onRename(name);
+          Navigator.of(dialogContext).pop();
+        },
+      ),
+    );
+  }
 
   /// Satu kartu per base aksesoris (T-10, spec §15): warna tidak lagi
   /// tampil sebagai item terpisah; ketuk base membuka popup ganti warna.
@@ -493,6 +532,58 @@ class _CompanionTile extends StatelessWidget {
     );
     return markedKeys.contains(key) ? NewDotMark(child: chip) : chip;
   }
+}
+
+/// Dialog ganti nama; [TextEditingController] milik State ini agar baru
+/// dibuang ketika rute dialog benar-benar lepas dari pohon widget.
+class _RenameDialog extends StatefulWidget {
+  const _RenameDialog({
+    required this.companion,
+    required this.displayName,
+    required this.onSave,
+  });
+
+  final CompanionDef companion;
+  final String displayName;
+  final ValueChanged<String> onSave;
+
+  @override
+  State<_RenameDialog> createState() => _RenameDialogState();
+}
+
+class _RenameDialogState extends State<_RenameDialog> {
+  late final TextEditingController _controller = TextEditingController(
+    text: widget.displayName == widget.companion.name ? '' : widget.displayName,
+  );
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    key: ValueKey('companion-rename-dialog-${widget.companion.id}'),
+    title: const Text(AppStrings.companionRenameTitle),
+    content: TextField(
+      key: const ValueKey('companion-rename-field'),
+      controller: _controller,
+      maxLength: GameRules.maxCompanionNameLength,
+      decoration: InputDecoration(hintText: widget.companion.name),
+    ),
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.of(context).pop(),
+        child: const Text(AppStrings.companionRenameCancel),
+      ),
+      FilledButton(
+        key: ValueKey('companion-rename-save-${widget.companion.id}'),
+        onPressed: () => widget.onSave(_controller.text),
+        child: const Text(AppStrings.companionRenameSave),
+      ),
+    ],
+  );
 }
 
 class _SpeciesTile extends StatelessWidget {

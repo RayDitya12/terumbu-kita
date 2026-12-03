@@ -83,4 +83,8 @@ abstract final class GameRules {
   // --- Badge (spec.md §15 T-12) ---
   /// Maksimal badge yang bisa dipakai bersamaan di header Profil.
   static const int maxEquippedBadges = 3;
+
+  // --- Nama hewan (spec.md §15 T-13) ---
+  /// Batas panjang nama kustom companion dari layar Koleksi.
+  static const int maxCompanionNameLength = 24;
 }

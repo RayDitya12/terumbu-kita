@@ -115,20 +115,24 @@ void main() {
       speciesUnlocked: ['porites'],
       badges: ['penyelam-baru'],
       badgesEquipped: ['penyelam-baru'],
+      animalNames: {'udang': 'Bubi'},
     );
     final restored = Collection.fromJson(collection.toJson());
     expect(restored.speciesUnlocked, ['porites']);
     expect(restored.badges, ['penyelam-baru']);
     expect(restored.badgesEquipped, ['penyelam-baru']);
+    expect(restored.animalNames, {'udang': 'Bubi'});
 
     final messy = Collection.fromJson({
       'speciesUnlocked': ['porites', 7, null],
       'badges': 'bukan-list',
       'badgesEquipped': ['penyelam_baru', 42, null],
+      'animalNames': {'udang': 'Bubi', 'nemo': 7, 1: 'x'},
     });
     expect(messy.speciesUnlocked, ['porites']);
     expect(messy.badges, isEmpty);
     expect(messy.badgesEquipped, ['penyelam_baru']);
+    expect(messy.animalNames, {'udang': 'Bubi'});
   });
 
   test('AppSettings round-trip json', () {

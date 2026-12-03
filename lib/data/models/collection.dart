@@ -8,6 +8,7 @@ class Collection {
     this.accessoriesOwned = const [],
     this.equipped = const [],
     this.badgesEquipped = const [],
+    this.animalNames = const {},
   });
 
   factory Collection.fromJson(Map<String, dynamic> json) => Collection(
@@ -17,6 +18,7 @@ class Collection {
     accessoriesOwned: _stringList(json['accessoriesOwned']),
     equipped: _stringList(json['equipped']),
     badgesEquipped: _stringList(json['badgesEquipped']),
+    animalNames: _stringMap(json['animalNames']),
   );
 
   final List<String> speciesUnlocked;
@@ -36,6 +38,10 @@ class Collection {
   /// tiap item harus anggota [badges].
   final List<String> badgesEquipped;
 
+  /// Nama kustom per id hewan (spec §15 T-13); id tanpa entri memakai
+  /// nama bawaan dari `streakCompanions`.
+  final Map<String, String> animalNames;
+
   Collection copyWith({
     List<String>? speciesUnlocked,
     List<String>? badges,
@@ -43,6 +49,7 @@ class Collection {
     List<String>? accessoriesOwned,
     List<String>? equipped,
     List<String>? badgesEquipped,
+    Map<String, String>? animalNames,
   }) => Collection(
     speciesUnlocked: speciesUnlocked ?? this.speciesUnlocked,
     badges: badges ?? this.badges,
@@ -50,6 +57,7 @@ class Collection {
     accessoriesOwned: accessoriesOwned ?? this.accessoriesOwned,
     equipped: equipped ?? this.equipped,
     badgesEquipped: badgesEquipped ?? this.badgesEquipped,
+    animalNames: animalNames ?? this.animalNames,
   );
 
   Map<String, dynamic> toJson() => {
@@ -59,9 +67,18 @@ class Collection {
     'accessoriesOwned': accessoriesOwned,
     'equipped': equipped,
     'badgesEquipped': badgesEquipped,
+    'animalNames': animalNames,
   };
 
   static List<String> _stringList(Object? value) => value is List
       ? value.whereType<String>().toList(growable: false)
       : const [];
+
+  static Map<String, String> _stringMap(Object? value) => value is Map
+      ? {
+          for (final entry in value.entries)
+            if (entry.key is String && entry.value is String)
+              entry.key as String: entry.value as String,
+        }
+      : const {};
 }

@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/constants/game_rules.dart';
 import '../../core/constants/visual_config.dart';
+import '../../core/utils/streak_rewards.dart';
 import 'companion_art.dart';
 
 /// Unit B: spesies karang prosedural (tanpa aset eksternal — agent.md §8).
@@ -188,6 +189,10 @@ class ReefVisualState extends ChangeNotifier {
   /// oleh ReefScene.
   List<String> companions = const [];
   List<String> accessories = const [];
+
+  /// Nama kustom hewan (id → nama) dari Collection; hewan tanpa entri
+  /// memakai nama bawaan jadwal streak (spec §15 T-13).
+  Map<String, String> companionNames = const {};
 
   void mutate(void Function() update) {
     update();
@@ -783,16 +788,52 @@ class ReefPainter extends CustomPainter {
       final y =
           size.height * (0.28 + 0.12 * i) +
           math.sin(s.time * 0.7 + i * 2.1) * 7;
+      final artSize = 30.0 + 5.0 * i;
       CompanionArt.draw(
         canvas,
         animalId: id,
         accessoryKeys: worn.toList(),
         center: Offset(x, y),
-        size: 30.0 + 5.0 * i,
+        size: artSize,
         wiggle: math.sin(s.time * 2.2 + i * 1.7),
         flip: dir < 0,
       );
+      // T-13: nama (kustom bila ada) mengikuti hewan yang berenang.
+      final label = _companionLabel(
+        id,
+        s.companionNames[id] ?? companionName(id) ?? id,
+      );
+      label.paint(canvas, Offset(x - label.width / 2, y + artSize / 2 + 1));
     }
+  }
+
+  /// TextPainter per hewan; layout ulang hanya saat nama berubah — pelukis
+  /// tidak boleh mengalokasikan objek teks tiap frame (Unit B).
+  final Map<String, TextPainter> _companionLabels = {};
+
+  TextPainter _companionLabel(String id, String name) {
+    final painter = _companionLabels.putIfAbsent(
+      id,
+      () => TextPainter(
+        textDirection: TextDirection.ltr,
+        text: TextSpan(
+          text: name,
+          style: const TextStyle(
+            fontSize: 11,
+            fontWeight: FontWeight.w700,
+            color: Colors.white,
+            shadows: [Shadow(color: Color(0x66000000), blurRadius: 3)],
+          ),
+        ),
+      )..layout(),
+    );
+    final current = painter.text?.toPlainText();
+    if (current != name) {
+      final style = (painter.text as TextSpan?)!.style!;
+      painter.text = TextSpan(text: name, style: style);
+      painter.layout();
+    }
+    return painter;
   }
 
   void _drawBurst(Canvas canvas, Size size, double groundY, ReefVisualState s) {
