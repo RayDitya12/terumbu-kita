@@ -84,6 +84,38 @@ void main() {
     expect(collection.badges, contains('penyelam_baru'));
   });
 
+  testWidgets(
+    'silang win-state: tutup pop-up, tetap di layar, pilihan reset (T-01)',
+    (tester) async {
+      await pumpTerumbuApp(tester, profile: rani());
+
+      await tester.tap(find.text(AppStrings.homeLogAction));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('action-tote')));
+      await tester.pump();
+      await tester.tap(find.text(AppStrings.logActionSubmit));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(BottomSheet), findsOneWidget);
+      await tester.tap(find.byKey(const Key('win-close')));
+      await tester.pumpAndSettle();
+
+      // Pop-up tertutup tetapi pengguna tidak dilempar ke Home.
+      expect(find.byType(BottomSheet), findsNothing);
+      expect(find.text(AppStrings.logActionTitle), findsOneWidget);
+      // Kartu jenis yang barusan dicatat langsung berubah jadi "Selesai hari
+      // ini", dan pilihan di-reset → tombol simpan nonaktif lagi.
+      expect(find.text(AppStrings.logActionDoneToday), findsOneWidget);
+      final submit = tester.widget<FilledButton>(
+        find.ancestor(
+          of: find.text(AppStrings.logActionSubmit),
+          matching: find.byType(FilledButton),
+        ),
+      );
+      expect(submit.onPressed, isNull);
+    },
+  );
+
   testWidgets('1×/jenis/hari: kartu bercentang dan tap kedua ditolak', (
     tester,
   ) async {

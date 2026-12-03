@@ -114,6 +114,7 @@ abstract final class AppStrings {
   static const winActionPerfectDay =
       'Hari Sempurna! Semua 6 jenis aksi tercatat — bonus +10 XP.';
   static const winActionCta = 'Lihat terumbuku';
+  static const winActionClose = 'Tutup';
 
   static const badgeNames = {
     'penyelam_baru': 'Penyelam Baru',
@@ -137,9 +138,8 @@ abstract final class AppStrings {
   static const questDailyReward = 'Hadiah selesai: +15 XP';
   static const questCompleted = 'Selesai! Hadiah XP sudah masuk.';
   static const questProgressFormat = 'progress hari ini';
-  static const questDailyThree = 'Catat 3 aksi bebas plastik hari ini';
-  static const questDailyVariety =
-      'Coba 2 jenis aksi yang belum kamu catat 3 hari terakhir';
+  // T-07 (spec §15): syarat chest seragam tiap hari, tanpa rotasi varian.
+  static const questDailyToday = 'Catat 2 aksi bebas plastik hari ini';
   static const questWeeklyTitle = 'Target Mingguan';
   static const questWeeklyBody = 'Kumpulkan 12 aksi minggu ini.';
   static const questWeeklyDone =
@@ -160,6 +160,7 @@ abstract final class AppStrings {
   static const chestRewardAccessoryColor =
       'Warna baru untuk aksesoris yang sudah terbuka: ';
   static const chestRatesTitle = 'Peluang isi Mystery Chest';
+  static const chestTapToOpen = 'Ketuk chest untuk membuka';
   static const chestTapToSkip = 'Ketuk untuk lewati animasi';
   static const chestRatesNote =
       'Hadiah aksesoris hanya keluar bila masih ada yang belum terkumpul; '

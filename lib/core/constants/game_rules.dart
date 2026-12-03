@@ -69,11 +69,9 @@ abstract final class GameRules {
   /// Bonus "Hari Sempurna" saat keenam jenis tercatat dalam satu hari.
   static const int perfectDayBonusXp = 10;
 
-  // --- Daily Quest rotasi 2 hari (spec.md §7.2) ---
+  // --- Daily Quest statis (spec.md §15 T-07) ---
   static const int dailyQuestRewardXp = 15;
-  static const int dailyQuestCountTarget = 3;
-  static const int dailyQuestVarietyTarget = 2;
-  static const int varietyLookbackDays = 3;
+  static const int dailyQuestCountTarget = 2;
 
   // --- Target mingguan (spec.md §7.2, disetujui pengguna) ---
   static const int weeklyActionTarget = 12;

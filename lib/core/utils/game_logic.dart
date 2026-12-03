@@ -137,29 +137,15 @@ int totalXp(Progress progress) {
   return total;
 }
 
-/// Dua varian Daily Quest yang berotasi tiap hari (spec.md §7.2 Unit A).
-enum DailyQuestKind { count, variety }
-
-/// Rotasi deterministik: tanggal genap -> [DailyQuestKind.count],
-/// gasal -> [DailyQuestKind.variety].
-DailyQuestKind dailyQuestKind(DateTime day) => Clock.dateOnly(day).day.isEven
-    ? DailyQuestKind.count
-    : DailyQuestKind.variety;
-
-/// Daily Quest deterministik untuk hari [day] (spec.md §6.1 layar 5).
-/// CD2 + CD7: satu target kecil harian yang membuka Mystery Chest,
-/// berganti jenis agar tidak monoton.
+/// Daily Quest statis untuk hari [day] (spec.md §15 T-07): syarat buka
+/// chest seragam tiap hari — "catat minimal 2 aksi hari ini". Varian
+/// rotasi "coba 2 jenis baru" dihapus karena ada hari yang mustahil.
 Quest dailyQuestFor(DateTime day) {
   final date = Clock.dateOnly(day);
-  final kind = dailyQuestKind(date);
   return Quest(
     id: 'daily-${date.year}-${date.month}-${date.day}',
-    title: kind == DailyQuestKind.count
-        ? AppStrings.questDailyThree
-        : AppStrings.questDailyVariety,
-    targetCount: kind == DailyQuestKind.count
-        ? GameRules.dailyQuestCountTarget
-        : GameRules.dailyQuestVarietyTarget,
+    title: AppStrings.questDailyToday,
+    targetCount: GameRules.dailyQuestCountTarget,
     date: date,
     rewardXp: GameRules.dailyQuestRewardXp,
   );
@@ -171,22 +157,6 @@ Set<String> loggedTypeIdsOnDay(List<ActionLog> logs, DateTime day) => {
   for (final log in logs)
     if (Clock.dateOnly(log.timestamp) == Clock.dateOnly(day)) log.actionType,
 };
-
-/// Jumlah jenis aksi yang dicatat hari [today] dan belum pernah dicatat
-/// pada [GameRules.varietyLookbackDays] hari sebelumnya (progres quest
-/// "variasi" — spec.md §7.2 Unit A).
-int newTypeCountToday(List<ActionLog> logs, DateTime today) {
-  final todaySet = loggedTypeIdsOnDay(logs, today);
-  final lookbackStart = Clock.dateOnly(today)
-      .subtract(const Duration(days: GameRules.varietyLookbackDays));
-  final recentSet = {
-    for (final log in logs)
-      if (Clock.dateOnly(log.timestamp).isBefore(Clock.dateOnly(today)) &&
-          !Clock.dateOnly(log.timestamp).isBefore(lookbackStart))
-        log.actionType,
-  };
-  return todaySet.difference(recentSet).length;
-}
 
 /// Spesies yang sudah terbuka berdasarkan total aksi (spec.md §7.2
 /// Win-State #5). CD4: koleksi milik pengguna, terbuka bertahap.

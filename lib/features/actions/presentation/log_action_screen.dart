@@ -71,7 +71,9 @@ class _LogActionScreenState extends ConsumerState<LogActionScreen> {
     sound.play(Sfx.action);
     if (outcome.leveledUp) sound.play(Sfx.levelUp);
     if (!outcome.streakGrant.isEmpty) sound.play(Sfx.streak);
-    await showModalBottomSheet<void>(
+    // T-01 (spec §15): menutup pop-up dengan silang = tetap di layar Catat
+    // Aksi; hanya "Lihat terumbuku" yang membawa ke Home.
+    final goHome = await showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
       shape: RoundedRectangleBorder(
@@ -79,7 +81,12 @@ class _LogActionScreenState extends ConsumerState<LogActionScreen> {
       ),
       builder: (_) => _WinStateSheet(outcome: outcome),
     );
-    if (mounted) context.pop();
+    if (!mounted) return;
+    if (goHome == true) {
+      context.pop();
+    } else {
+      setState(() => _selected = null);
+    }
   }
 
   Future<void> _cancelLast() async {
@@ -321,6 +328,17 @@ class _WinStateSheet extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [
+                IconButton(
+                  key: const Key('win-close'),
+                  tooltip: AppStrings.winActionClose,
+                  icon: const Icon(Icons.close),
+                  onPressed: () => Navigator.of(context).pop(false),
+                ),
+              ],
+            ),
             TweenAnimationBuilder<double>(
               tween: Tween(begin: 0.4, end: 1),
               duration: const Duration(milliseconds: 500),
@@ -375,7 +393,7 @@ class _WinStateSheet extends StatelessWidget {
             ],
             const SizedBox(height: 16),
             FilledButton(
-              onPressed: () => Navigator.of(context).pop(),
+              onPressed: () => Navigator.of(context).pop(true),
               child: const Text(AppStrings.winActionCta),
             ),
           ],

@@ -1,6 +1,3 @@
-import 'dart:async';
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -14,9 +11,8 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/chest.dart';
 import '../../../core/utils/clock.dart';
-import '../../../core/utils/sound.dart';
-import '../../../core/utils/streak_rewards.dart';
 import '../../../data/models/quest.dart';
+import 'chest_reveal_dialog.dart';
 
 /// Quest harian + target mingguan + Mystery Chest (spec.md §6.1 layar 5).
 /// CD7: chest sebagai elemen kejutan; CD2: progres misi terlihat.
@@ -41,25 +37,13 @@ class _QuestsScreenState extends ConsumerState<QuestsScreen> {
     final today = ref.read(clockProvider).today;
     final reward = await ref.read(gameOrchestratorProvider).openChest(today);
     if (!mounted || reward == null) return;
-    await const SoundService().play(Sfx.chestOpen);
-    if (!mounted) return;
+    // T-08 (spec §15): animasi tidak auto-play; SFX buka ikut klik pertama.
     await showDialog<void>(
       context: context,
       barrierDismissible: false,
-      builder: (_) => _ChestRevealDialog(rewardText: _rewardText(reward)),
+      builder: (_) => ChestRevealDialog(reward: reward),
     );
   }
-
-  String _rewardText(ChestReward reward) => switch (reward.type) {
-    ChestRewardType.xp => '${reward.value} ${AppStrings.chestRewardXp}',
-    ChestRewardType.freeze => AppStrings.chestRewardFreeze,
-    ChestRewardType.decoration => AppStrings.chestRewardDecoration,
-    ChestRewardType.fact => '${AppStrings.chestRewardFact} #${reward.value}',
-    ChestRewardType.accessoryBase =>
-      '${AppStrings.chestRewardAccessoryBase}${accessoryLabel(reward.accessoryKey ?? '')}',
-    ChestRewardType.accessoryColor =>
-      '${AppStrings.chestRewardAccessoryColor}${accessoryLabel(reward.accessoryKey ?? '')}',
-  };
 
   void _showDropRates() {
     final theme = Theme.of(context);
@@ -232,170 +216,6 @@ class _QuestsScreenState extends ConsumerState<QuestsScreen> {
           ),
         ],
       ),
-    );
-  }
-}
-
-/// Animasi pembukaan chest selama 3 detik: kotak bergoyang, meletup, lalu
-/// hadiahnya muncul (CD7: kejutan terasa bernilai, bukan dialog instan).
-/// Ketuk dialog untuk melewati animasi; ketuk lagi (atau Simpan) untuk tutup.
-class _ChestRevealDialog extends StatefulWidget {
-  const _ChestRevealDialog({required this.rewardText});
-
-  final String rewardText;
-
-  @override
-  State<_ChestRevealDialog> createState() => _ChestRevealDialogState();
-}
-
-class _ChestRevealDialogState extends State<_ChestRevealDialog>
-    with SingleTickerProviderStateMixin {
-  static const _totalMs = 3000;
-
-  late final AnimationController _controller = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: _totalMs),
-  )..forward();
-
-  Timer? _rewardCue;
-
-  @override
-  void initState() {
-    super.initState();
-    // Denting hadiah menyatu dengan letupan (±45% animasi).
-    _rewardCue = Timer(
-      const Duration(milliseconds: 1350),
-      () => const SoundService().play(Sfx.chestReward),
-    );
-  }
-
-  @override
-  void dispose() {
-    _rewardCue?.cancel();
-    _controller.dispose();
-    super.dispose();
-  }
-
-  void _onTapDialog() {
-    if (_controller.value < 1) {
-      _controller.stop();
-      _controller.value = 1;
-      return;
-    }
-    Navigator.of(context).pop();
-  }
-
-  static double _easeOut(double t) => 1 - math.pow(1 - t, 3).toDouble();
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final coral = AppTheme.coralText(theme.brightness);
-    return AnimatedBuilder(
-      animation: _controller,
-      builder: (context, _) {
-        final t = _controller.value;
-        final shaking = t < 0.45;
-        final angle = shaking ? math.sin(t * 70) * 0.16 : 0.0;
-        final pop = shaking
-            ? 1.0
-            : 1 + 0.5 * _easeOut(((t - 0.45) / 0.15).clamp(0.0, 1.0));
-        final boxFading = t > 0.6;
-        final boxOpacity = boxFading
-            ? (1 - (t - 0.6) / 0.15).clamp(0.0, 1.0)
-            : 1.0;
-        final reveal = _easeOut(((t - 0.55) / 0.35).clamp(0.0, 1.0));
-        return GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: _onTapDialog,
-          child: Dialog(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(24, 28, 24, 20),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  SizedBox(
-                    height: 150,
-                    width: double.infinity,
-                    child: Stack(
-                      alignment: Alignment.center,
-                      children: [
-                        // Letupan cahaya saat kotak terbuka.
-                        Opacity(
-                          opacity: t < 0.45
-                              ? 0
-                              : (reveal * 0.9).clamp(0.0, 1.0),
-                          child: Container(
-                            width: 120 * (0.6 + reveal),
-                            height: 120 * (0.6 + reveal),
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              gradient: RadialGradient(
-                                colors: [
-                                  coral.withValues(alpha: 0.55),
-                                  coral.withValues(alpha: 0.0),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ),
-                        Opacity(
-                          opacity: boxOpacity,
-                          child: Transform.rotate(
-                            angle: angle,
-                            child: Transform.scale(
-                              scale: shaking ? 1.0 : pop * boxOpacity,
-                              child: Icon(
-                                Icons.card_giftcard,
-                                size: 72,
-                                color: coral,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  Opacity(
-                    opacity: reveal,
-                    child: Column(
-                      children: [
-                        Text(
-                          AppStrings.chestRewardTitle,
-                          style: theme.textTheme.titleMedium?.copyWith(
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          widget.rewardText,
-                          textAlign: TextAlign.center,
-                          style: theme.textTheme.bodyMedium,
-                        ),
-                        const SizedBox(height: 16),
-                        if (reveal > 0.99)
-                          FilledButton(
-                            key: const Key('chest-reveal-confirm'),
-                            onPressed: () => Navigator.of(context).pop(),
-                            child: const Text('Simpan'),
-                          ),
-                      ],
-                    ),
-                  ),
-                  // Petunjuk lewati selama animasi berjalan.
-                  if (t < 1)
-                    Text(
-                      AppStrings.chestTapToSkip,
-                      style: theme.textTheme.labelSmall?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                ],
-              ),
-            ),
-          ),
-        );
-      },
     );
   }
 }
