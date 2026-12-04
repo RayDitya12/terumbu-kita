@@ -39,4 +39,27 @@ void main() {
       expect(actionsUntilNextReefStage(120), isNull);
     });
   });
+
+  group('levelFromTotalXp (spec §15 T-17)', () {
+    test('memakai ambang level yang sama dengan applyXp', () {
+      expect(levelFromTotalXp(0), 1);
+      expect(levelFromTotalXp(49), 1);
+      expect(levelFromTotalXp(50), 2);
+      expect(levelFromTotalXp(124), 2);
+      expect(levelFromTotalXp(125), 3);
+      expect(levelFromTotalXp(720), 7);
+    });
+
+    test('merupakan kebalikan totalXp pada setiap batas level', () {
+      var cumulative = 0;
+      for (var level = 1; level <= 12; level++) {
+        expect(
+          levelFromTotalXp(cumulative),
+          level,
+          reason: 'total XP $cumulative harus berada di level $level',
+        );
+        cumulative += GameRules.xpNeededForLevel(level);
+      }
+    });
+  });
 }

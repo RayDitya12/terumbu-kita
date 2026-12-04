@@ -221,6 +221,20 @@ abstract final class AppStrings {
       'Kumpulkan 500 aksi se-kampus minggu ini untuk membuka spesies musiman.';
   static const communityRewardsLink = 'Lihat Hadiah';
   static const communityYouBadge = 'Kamu';
+  static const communityMembersLabel = 'Anggota';
+
+  // Kunjungan profil orang lain (spec.md §15 T-17) — semuanya data mock.
+  static const visitTitle = 'Kunjungan Terumbu';
+  static const visitOpenLabel = 'Kunjungi terumbu ';
+  static const visitMockNote =
+      'Profil dan terumbu di halaman ini data contoh. Tidak ada akun '
+      'sungguhan di baliknya.';
+  static const visitReefLabel = 'Terumbu';
+  static const visitCompanionsTitle = 'Hewan & aksesoris terpasang';
+  static const visitBadgesTitle = 'Badge';
+  static const visitNoBadges = 'Belum ada badge';
+  static const visitNoCompanions = 'Belum punya hewan pendamping';
+  static const visitNoAccessory = 'Tanpa aksesoris';
 
   // Hadiah (spec.md §6.1 layar 10, mock).
   static const rewardsTitle = 'Hadiah';

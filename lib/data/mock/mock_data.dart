@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/services.dart' show rootBundle;
 
 import '../../core/utils/game_logic.dart';
+import '../../core/utils/streak_rewards.dart';
 import '../models/json_utils.dart';
 
 /// Model ringan untuk data mock (spec.md §7.4) dan loader JSON aset.
@@ -14,6 +15,7 @@ class LeaderboardEntry {
     required this.name,
     required this.xp,
     required this.avatarId,
+    this.profileId = '',
   });
 
   factory LeaderboardEntry.fromJson(Map<String, dynamic> json) =>
@@ -21,11 +23,100 @@ class LeaderboardEntry {
         name: json['name'] as String? ?? '',
         xp: json['xp'] as int? ?? 0,
         avatarId: json['avatarId'] as int? ?? 0,
+        // T-17 (spec §15): baris dapat diketuk bila punya data kunjungan.
+        profileId: asString(json, 'profileId'),
       );
 
   final String name;
   final int xp;
   final int avatarId;
+
+  /// Id [VisitProfile] orang ini; kosong bila datanya tidak tersedia.
+  final String profileId;
+}
+
+/// Hewan pendamping milik orang lain beserta aksesoris yang ia pasang
+/// (spec.md §15 T-17). [equipped] memakai key terenkoded yang sama dengan
+/// `Collection.equipped`: `hewan:indeksDasar:warna`.
+class VisitCompanion {
+  const VisitCompanion({
+    required this.animalId,
+    required this.name,
+    required this.equipped,
+  });
+
+  factory VisitCompanion.fromJson(Map<String, dynamic> json) => VisitCompanion(
+    animalId: asString(json, 'animalId'),
+    name: asString(json, 'name'),
+    equipped: _stringList(json['equipped']),
+  );
+
+  final String animalId;
+  final String name;
+  final List<String> equipped;
+
+  /// Nama bawaan jadwal streak bila data mock tidak menamai hewannya
+  /// (spec.md §15 T-13: satu hewan satu nama di semua layar).
+  String get displayName =>
+      name.isNotEmpty ? name : companionName(animalId) ?? animalId;
+
+  /// Key aksesoris milik hewan ini saja — painter terumbu menyaring
+  /// berdasarkan awalan id hewan, tetapi daftar per hewan dibutuhkan untuk
+  /// menyebut nama aksesorisnya.
+  List<String> get worn => equipped
+      .where((key) => key.startsWith('$animalId:'))
+      .toList(growable: false);
+}
+
+/// Satu orang lengkap dengan isi terumbunya untuk halaman kunjungan
+/// (spec.md §15 T-17). Semua nilainya fiktif — tidak ada akun, server, atau
+/// profil sungguhan (spec.md §2.3).
+class VisitProfile {
+  const VisitProfile({
+    required this.id,
+    required this.name,
+    required this.xp,
+    required this.totalActions,
+    required this.reefHealth,
+    required this.badges,
+    required this.companions,
+  });
+
+  factory VisitProfile.fromJson(Map<String, dynamic> json) => VisitProfile(
+    id: asString(json, 'id'),
+    name: asString(json, 'name'),
+    xp: asInt(json, 'xp'),
+    totalActions: asInt(json, 'totalActions'),
+    reefHealth: asInt(json, 'reefHealth', fallback: 100),
+    badges: _stringList(json['badges']),
+    companions: parseList(json['companions'], VisitCompanion.fromJson),
+  );
+
+  final String id;
+  final String name;
+
+  /// XP kumulatif; level dihitung dengan aturan yang sama seperti milik
+  /// pengguna sendiri (`levelFromTotalXp`).
+  final int xp;
+
+  /// Total aksi orang itu: menentukan tahap terumbu dan pertumbuhannya.
+  final int totalActions;
+  final int reefHealth;
+  final List<String> badges;
+  final List<VisitCompanion> companions;
+
+  /// Key aksesoris terpasang semua hewan, bentuk yang diminta
+  /// `ReefVisualState.accessories`.
+  List<String> get equippedKeys => [
+    for (final companion in companions) ...companion.worn,
+  ];
+
+  /// id hewan → nama tampil, bentuk yang diminta
+  /// `ReefVisualState.companionNames`.
+  Map<String, String> get companionNames => {
+    for (final companion in companions)
+      if (companion.name.isNotEmpty) companion.animalId: companion.name,
+  };
 }
 
 class TeamInfo {
@@ -34,6 +125,7 @@ class TeamInfo {
     required this.name,
     required this.memberCount,
     required this.weeklyContribution,
+    this.memberIds = const [],
   });
 
   factory TeamInfo.fromJson(Map<String, dynamic> json) => TeamInfo(
@@ -41,12 +133,16 @@ class TeamInfo {
     name: json['name'] as String? ?? '',
     memberCount: json['memberCount'] as int? ?? 0,
     weeklyContribution: json['weeklyContribution'] as int? ?? 0,
+    memberIds: _stringList(json['memberIds']),
   );
 
   final String id;
   final String name;
   final int memberCount;
   final int weeklyContribution;
+
+  /// Anggota yang profilnya bisa dibuka dari kartu tim (T-17).
+  final List<String> memberIds;
 }
 
 class CommunityData {
@@ -56,6 +152,7 @@ class CommunityData {
     required this.teams,
     required this.nationalCounterGrams,
     required this.joinHint,
+    this.profiles = const [],
   });
 
   factory CommunityData.fromJson(Map<String, dynamic> json) => CommunityData(
@@ -64,6 +161,7 @@ class CommunityData {
     teams: parseList(json['teams'], TeamInfo.fromJson),
     nationalCounterGrams: (json['nationalCounterGrams'] as num?)?.toInt() ?? 0,
     joinHint: json['joinHint'] as String? ?? '',
+    profiles: parseList(json['profiles'], VisitProfile.fromJson),
   );
 
   final String campus;
@@ -75,6 +173,19 @@ class CommunityData {
   /// CD1: counter kolektif "seluruh pengguna" (mock).
   final int nationalCounterGrams;
   final String joinHint;
+
+  /// Profil mock yang bisa dikunjungi dari leaderboard dan kartu tim
+  /// (spec.md §15 T-17).
+  final List<VisitProfile> profiles;
+
+  /// Cari profil mock lewat id; null bila id kosong atau tidak dikenal.
+  VisitProfile? profileById(String id) {
+    if (id.isEmpty) return null;
+    for (final profile in profiles) {
+      if (profile.id == id) return profile;
+    }
+    return null;
+  }
 }
 
 class Voucher {
@@ -214,4 +325,9 @@ class MockDataLoader {
 List<T> parseList<T>(Object? value, T Function(Map<String, dynamic>) parse) =>
     value is List
     ? value.whereType<Map<String, dynamic>>().map(parse).toList(growable: false)
+    : const [];
+
+/// Daftar string toleran: entri bertipe lain dibuang, bukan crash.
+List<String> _stringList(Object? value) => value is List
+    ? value.whereType<String>().toList(growable: false)
     : const [];

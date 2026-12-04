@@ -1,24 +1,142 @@
 {
   "campus": "Univers Contoh",
   "leaderboard": [
-    {"name": "Rani", "xp": 460, "avatarId": 1},
-    {"name": "Dimas", "xp": 385, "avatarId": 2},
-    {"name": "Sari", "xp": 350, "avatarId": 3},
-    {"name": "Bagus", "xp": 280, "avatarId": 4},
-    {"name": "Nadia", "xp": 215, "avatarId": 5}
+    {"name": "Rani", "xp": 1400, "avatarId": 1, "profileId": "rani"},
+    {"name": "Dimas", "xp": 505, "avatarId": 2, "profileId": "dimas"},
+    {"name": "Sari", "xp": 340, "avatarId": 3, "profileId": "sari"},
+    {"name": "Bagus", "xp": 200, "avatarId": 4, "profileId": "bagus"},
+    {"name": "Nadia", "xp": 90, "avatarId": 5, "profileId": "nadia"}
+  ],
+  "profiles": [
+    {
+      "id": "rani",
+      "name": "Rani",
+      "xp": 1400,
+      "totalActions": 150,
+      "reefHealth": 100,
+      "badges": ["penyelam_handal", "streak_30", "stage_ekosistem"],
+      "companions": [
+        {
+          "animalId": "udang",
+          "name": "Nyai Krill",
+          "equipped": ["udang:0:kuning", "udang:4:hijau", "udang:2:pink"]
+        },
+        {
+          "animalId": "nemo",
+          "name": "Bimo",
+          "equipped": ["nemo:0:oranye", "nemo:1:ungu"]
+        },
+        {
+          "animalId": "bluetang",
+          "name": "Nila",
+          "equipped": ["bluetang:3:biru", "bluetang:5:ungu"]
+        }
+      ]
+    },
+    {
+      "id": "dimas",
+      "name": "Dimas",
+      "xp": 505,
+      "totalActions": 38,
+      "reefHealth": 100,
+      "badges": ["streak_7", "stage_subur", "penyelam_baru"],
+      "companions": [
+        {
+          "animalId": "nemo",
+          "name": "Bon",
+          "equipped": ["nemo:2:kuning"]
+        },
+        {
+          "animalId": "bluetang",
+          "name": "Tang",
+          "equipped": ["bluetang:0:ungu", "bluetang:1:hijau"]
+        }
+      ]
+    },
+    {
+      "id": "sari",
+      "name": "Sari",
+      "xp": 340,
+      "totalActions": 24,
+      "reefHealth": 75,
+      "badges": ["streak_3", "stage_subur", "penyelam_baru"],
+      "companions": [
+        {
+          "animalId": "udang",
+          "name": "Udy",
+          "equipped": ["udang:1:biru"]
+        }
+      ]
+    },
+    {
+      "id": "bagus",
+      "name": "Bagus",
+      "xp": 200,
+      "totalActions": 14,
+      "reefHealth": 100,
+      "badges": ["streak_3", "penyelam_baru"],
+      "companions": [
+        {
+          "animalId": "udang",
+          "name": "Si Bening",
+          "equipped": ["udang:0:oranye"]
+        }
+      ]
+    },
+    {
+      "id": "nadia",
+      "name": "Nadia",
+      "xp": 90,
+      "totalActions": 6,
+      "reefHealth": 50,
+      "badges": ["penyelam_baru"],
+      "companions": [
+        {
+          "animalId": "udang",
+          "name": "Udang",
+          "equipped": []
+        }
+      ]
+    },
+    {
+      "id": "yoga",
+      "name": "Yoga",
+      "xp": 60,
+      "totalActions": 4,
+      "reefHealth": 100,
+      "badges": ["penyelam_baru"],
+      "companions": [
+        {
+          "animalId": "udang",
+          "name": "Krill",
+          "equipped": ["udang:2:hijau"]
+        }
+      ]
+    },
+    {
+      "id": "mila",
+      "name": "Mila",
+      "xp": 45,
+      "totalActions": 3,
+      "reefHealth": 100,
+      "badges": [],
+      "companions": []
+    }
   ],
   "teams": [
     {
       "id": "team-pasukan-karang",
       "name": "Pasukan Karang",
       "memberCount": 5,
-      "weeklyContribution": 18
+      "weeklyContribution": 18,
+      "memberIds": ["rani", "dimas", "sari", "bagus", "nadia"]
     },
     {
       "id": "team-sadar-wisata",
       "name": "Tim Sadar Wisata",
       "memberCount": 4,
-      "weeklyContribution": 11
+      "weeklyContribution": 11,
+      "memberIds": ["sari", "yoga", "mila", "nadia"]
     }
   ],
   "nationalCounterGrams": 1284500,
