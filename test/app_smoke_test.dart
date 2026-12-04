@@ -33,5 +33,8 @@ void main() {
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(find.text(AppStrings.demoModeTitle), 200);
     expect(find.text(AppStrings.demoModeTitle), findsOneWidget);
+
+    // T-16 (spec §15): suara pindah tab DIHAPUS — navigasi harus diam.
+    expect(sfxLog, isEmpty);
   });
 }

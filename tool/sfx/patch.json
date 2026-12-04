@@ -1,0 +1,257 @@
+{
+  "$schema": "https://audio.raphaelsalaja.com/schemas/patch.schema.json",
+  "name": "Terumbu Kita SFX",
+  "author": "RayDitya12 (patch language: @web-kits/audio, MIT)",
+  "version": "1.0.0",
+  "description": "SFX final spec.md §15 T-16. Arah suara: gelembung laut hangat — naek untuk hasil baik, bell FM kaca untuk hadiah, gesekan noise untuk chest. Pindah tab sengaja tanpa suara.",
+  "tags": ["game", "reward", "reef", "ui"],
+  "compatibility": ">=0.2.0",
+  "sounds": {
+    "action": {
+      "layers": [
+        {
+          "source": {
+            "type": "sine",
+            "frequency": { "start": 420, "end": 880 },
+            "fm": { "ratio": 0.5, "depth": 60 }
+          },
+          "filter": { "type": "lowpass", "frequency": 3200, "resonance": 0.8 },
+          "envelope": { "attack": 0, "decay": 0.09, "sustain": 0.02, "release": 0.04 },
+          "gain": 0.2
+        },
+        {
+          "source": {
+            "type": "sine",
+            "frequency": { "start": 1046, "end": 1318 },
+            "fm": { "ratio": 2.5, "depth": 60 }
+          },
+          "delay": 0.06,
+          "envelope": { "attack": 0, "decay": 0.12, "sustain": 0.02, "release": 0.06 },
+          "gain": 0.1
+        }
+      ]
+    },
+    "levelup": {
+      "layers": [
+        {
+          "source": { "type": "sine", "frequency": 523 },
+          "envelope": { "attack": 0.003, "decay": 0.26, "sustain": 0.06, "release": 0.1 },
+          "gain": 0.15
+        },
+        {
+          "source": { "type": "sine", "frequency": 659 },
+          "delay": 0.07,
+          "envelope": { "attack": 0.003, "decay": 0.24, "sustain": 0.05, "release": 0.1 },
+          "gain": 0.13
+        },
+        {
+          "source": { "type": "sine", "frequency": 784 },
+          "delay": 0.14,
+          "envelope": { "attack": 0.003, "decay": 0.26, "sustain": 0.05, "release": 0.11 },
+          "gain": 0.14
+        },
+        {
+          "source": {
+            "type": "sine",
+            "frequency": { "start": 1046, "end": 1175 }
+          },
+          "delay": 0.21,
+          "envelope": { "attack": 0.003, "decay": 0.24, "sustain": 0.04, "release": 0.14 },
+          "gain": 0.08
+        }
+      ],
+      "effects": [{ "type": "reverb", "decay": 0.3, "damping": 0.55, "mix": 0.08 }]
+    },
+    "streak": {
+      "layers": [
+        {
+          "source": {
+            "type": "sine",
+            "frequency": 659,
+            "fm": { "ratio": 2.76, "depth": 220 }
+          },
+          "envelope": { "attack": 0.006, "decay": 0.45, "sustain": 0.06, "release": 0.25 },
+          "effects": [{ "type": "tremolo", "rate": 7, "depth": 0.22 }],
+          "gain": 0.17
+        },
+        {
+          "source": {
+            "type": "sine",
+            "frequency": { "start": 988, "end": 1319 },
+            "fm": { "ratio": 1.5, "depth": 80 }
+          },
+          "delay": 0.09,
+          "envelope": { "attack": 0.01, "decay": 0.4, "sustain": 0.04, "release": 0.22 },
+          "effects": [{ "type": "reverb", "decay": 0.5, "damping": 0.5, "mix": 0.12 }],
+          "gain": 0.11
+        }
+      ]
+    },
+    "quest": {
+      "layers": [
+        {
+          "source": {
+            "type": "sine",
+            "frequency": 523,
+            "fm": { "ratio": 0.5, "depth": 50 }
+          },
+          "envelope": { "attack": 0.004, "decay": 0.22, "sustain": 0.05, "release": 0.09 },
+          "gain": 0.15
+        },
+        {
+          "source": { "type": "sine", "frequency": 784 },
+          "delay": 0.08,
+          "envelope": { "attack": 0.004, "decay": 0.24, "sustain": 0.05, "release": 0.1 },
+          "gain": 0.14
+        },
+        {
+          "source": {
+            "type": "sine",
+            "frequency": { "start": 1046, "end": 1318 }
+          },
+          "delay": 0.16,
+          "envelope": { "attack": 0.004, "decay": 0.3, "sustain": 0.05, "release": 0.16 },
+          "gain": 0.13
+        },
+        {
+          "source": { "type": "noise", "color": "white" },
+          "filter": {
+            "type": "bandpass",
+            "frequency": 2600,
+            "resonance": 1.2,
+            "envelope": { "attack": 0.18, "peak": 5200, "decay": 0.3 }
+          },
+          "delay": 0.16,
+          "envelope": { "attack": 0.14, "decay": 0.3, "sustain": 0, "release": 0.1 },
+          "gain": 0.05
+        }
+      ],
+      "effects": [{ "type": "reverb", "decay": 0.45, "damping": 0.6, "mix": 0.1 }]
+    },
+    "chest_open": {
+      "layers": [
+        {
+          "source": {
+            "type": "sine",
+            "frequency": { "start": 130, "end": 220 },
+            "fm": { "ratio": 0.5, "depth": 40 }
+          },
+          "filter": { "type": "lowpass", "frequency": 900, "resonance": 0.7 },
+          "envelope": { "attack": 0.06, "decay": 0.85, "sustain": 0.1, "release": 0.2 },
+          "gain": 0.14
+        },
+        {
+          "source": { "type": "noise", "color": "white" },
+          "filter": {
+            "type": "bandpass",
+            "frequency": 500,
+            "resonance": 1.6,
+            "envelope": { "attack": 0.85, "peak": 4200, "decay": 0.25 }
+          },
+          "envelope": { "attack": 0.35, "decay": 0.62, "sustain": 0.05, "release": 0.12 },
+          "gain": 0.08
+        },
+        {
+          "source": {
+            "type": "triangle",
+            "frequency": { "start": 660, "end": 1568 }
+          },
+          "filter": {
+            "type": "lowpass",
+            "frequency": 4000,
+            "envelope": { "attack": 0.5, "peak": 7000, "decay": 0.4 }
+          },
+          "delay": 0.15,
+          "envelope": { "attack": 0.2, "decay": 0.65, "sustain": 0.06, "release": 0.12 },
+          "gain": 0.1
+        }
+      ],
+      "effects": [
+        { "type": "tremolo", "rate": 11, "depth": 0.25 },
+        { "type": "reverb", "decay": 0.3, "damping": 0.6, "mix": 0.08 }
+      ]
+    },
+    "chest_reward": {
+      "layers": [
+        {
+          "source": {
+            "type": "sine",
+            "frequency": 1046,
+            "fm": { "ratio": 3.5, "depth": 280 }
+          },
+          "envelope": { "attack": 0, "decay": 0.5, "sustain": 0.05, "release": 0.3 },
+          "effects": [{ "type": "reverb", "decay": 0.8, "damping": 0.55, "mix": 0.14 }],
+          "gain": 0.18
+        },
+        {
+          "source": {
+            "type": "sine",
+            "frequency": 1568,
+            "fm": { "ratio": 2.76, "depth": 120 }
+          },
+          "delay": 0.05,
+          "envelope": { "attack": 0.002, "decay": 0.42, "sustain": 0.04, "release": 0.26 },
+          "gain": 0.12
+        },
+        {
+          "source": {
+            "type": "sine",
+            "frequency": 2093,
+            "fm": { "ratio": 3.5, "depth": 90 }
+          },
+          "delay": 0.11,
+          "envelope": { "attack": 0.002, "decay": 0.3, "sustain": 0.03, "release": 0.2 },
+          "gain": 0.07
+        }
+      ]
+    },
+    "notify": {
+      "layers": [
+        {
+          "source": {
+            "type": "sine",
+            "frequency": 780,
+            "fm": { "ratio": 1.5, "depth": 150 }
+          },
+          "envelope": { "attack": 0, "decay": 0.32, "sustain": 0.03, "release": 0.14 },
+          "effects": [{ "type": "reverb", "decay": 0.5, "damping": 0.6, "mix": 0.1 }],
+          "gain": 0.15
+        },
+        {
+          "source": {
+            "type": "sine",
+            "frequency": 1170,
+            "fm": { "ratio": 1.5, "depth": 120 }
+          },
+          "delay": 0.1,
+          "envelope": { "attack": 0, "decay": 0.3, "sustain": 0.03, "release": 0.15 },
+          "effects": [{ "type": "reverb", "decay": 0.5, "damping": 0.6, "mix": 0.1 }],
+          "gain": 0.13
+        }
+      ]
+    },
+    "error": {
+      "layers": [
+        {
+          "source": {
+            "type": "sawtooth",
+            "frequency": { "start": 300, "end": 150 }
+          },
+          "filter": { "type": "lowpass", "frequency": 1200, "resonance": 0.8 },
+          "envelope": { "attack": 0, "decay": 0.2, "sustain": 0, "release": 0.06 },
+          "gain": 0.16
+        },
+        {
+          "source": {
+            "type": "square",
+            "frequency": { "start": 170, "end": 85 }
+          },
+          "filter": { "type": "lowpass", "frequency": 800 },
+          "delay": 0.025,
+          "envelope": { "attack": 0, "decay": 0.16, "sustain": 0, "release": 0.05 },
+          "gain": 0.09
+        }
+      ]
+    }
+  }
+}

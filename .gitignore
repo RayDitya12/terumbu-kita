@@ -22,3 +22,6 @@ android/local.properties
 # Misc
 .env*
 .DS_Store
+
+# Node toolchain SFX (hanya alat render offline, spec.md §15 T-16)
+node_modules/

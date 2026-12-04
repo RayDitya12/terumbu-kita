@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -42,8 +41,8 @@ class ChestRevealDialogState extends State<ChestRevealDialog>
     duration: const Duration(seconds: 6),
   );
 
-  Timer? _rewardCue;
   bool _started = false;
+  bool _rewardCued = false;
 
   bool get _raysVisible =>
       _started &&
@@ -56,7 +55,7 @@ class ChestRevealDialogState extends State<ChestRevealDialog>
 
   @override
   void dispose() {
-    _rewardCue?.cancel();
+    _controller.removeListener(_cueRewardAtBurst);
     _controller.dispose();
     _spin.dispose();
     super.dispose();
@@ -65,18 +64,25 @@ class ChestRevealDialogState extends State<ChestRevealDialog>
   void _start() {
     if (_started) return;
     setState(() => _started = true);
+    // T-16 (spec §15): SFX buka main di klik pertama, saat animasi mulai.
     const SoundService().play(Sfx.chestOpen);
+    _controller.addListener(_cueRewardAtBurst);
     if (MediaQuery.disableAnimationsOf(context)) {
       _controller.value = 1;
     } else {
       _controller.forward();
       _spin.repeat();
     }
-    // Denting hadiah menyatu dengan letupan (1350 ms = 45% dari 3000 ms).
-    _rewardCue = Timer(
-      const Duration(milliseconds: 1350),
-      () => const SoundService().play(Sfx.chestReward),
-    );
+  }
+
+  /// Denting hadiah menempel pada letupan, bukan pada jam dinding: listener
+  /// ini ikut dipanggil saat nilai controller melewati [_burstAt], termasuk
+  /// ketika pengguna melewati animasi (nilai langsung 1) sehingga hadiah tidak
+  /// pernah berbunyi terlambat atau dobel.
+  void _cueRewardAtBurst() {
+    if (_rewardCued || _controller.value < _burstAt) return;
+    _rewardCued = true;
+    const SoundService().play(Sfx.chestReward);
   }
 
   void _onTapDialog() {

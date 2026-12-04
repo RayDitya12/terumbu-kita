@@ -17,8 +17,8 @@ class MainActivity : FlutterActivity() {
     private val soundIds = HashMap<String, Int>()
 
     private val sfxNames = listOf(
-        "tap", "action", "levelup", "streak", "quest",
-        "chest_open", "chest_reward", "error",
+        "action", "levelup", "streak", "quest",
+        "chest_open", "chest_reward", "notify", "error",
     )
 
     override fun onCreate(savedInstanceState: Bundle?) {

@@ -53,11 +53,11 @@ List<QuizQuestion> quizBankFromAsset() => parseList(
   QuizQuestion.fromJson,
 );
 
-/// Panggilan kanal SFX yang diterima selama pump terakhir (T-15):
+/// Panggilan kanal SFX yang diterima selama pump terakhir (T-15/T-16):
 /// tiap entri adalah nama aset yang diminta diputar.
 final List<String> sfxLog = [];
 
-void _installSfxRecorder() {
+void installSfxRecorder() {
   sfxLog.clear();
   TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
       .setMockMethodCallHandler(const MethodChannel('terumbu_kita/sfx'), (
@@ -83,7 +83,7 @@ Future<LocalStorageRepository> pumpTerumbuApp(
   SharedPreferences.setMockInitialValues({});
   // Kanal SFX nyata di Android selalu menjawab; tanpa mock ini, `await
   // SoundService().play(...)` menggantung selamanya di zona fake-async.
-  _installSfxRecorder();
+  installSfxRecorder();
   final repository = await LocalStorageRepository.create();
   // ReefScene (Unit B) menganimasi terus; matikan animasi agar
   // pumpAndSettle tetap berhenti seperti sebelumnya.
