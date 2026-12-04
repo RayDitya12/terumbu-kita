@@ -2,6 +2,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:terumbu_kita/data/mock/mock_data.dart';
 
 void main() {
+  // Diperlukan supaya rootBundle dapat membaca aset asli (quiz.json).
+  TestWidgetsFlutterBinding.ensureInitialized();
+
   MockDataLoader loaderWith(Map<String, String> files) =>
       MockDataLoader(reader: (path) async => files[path] ?? 'invalid{');
 
@@ -34,6 +37,14 @@ void main() {
     expect((await loader.loadCommunity()).leaderboard, isEmpty);
     expect(await loader.loadFacts(), isEmpty);
     expect(await loader.loadSpecies(), isEmpty);
+  });
+
+  test('bank soal Pilah Cepat ≥ 40 item dan lengkap (spec §15 T-14)', () async {
+    final bank = await const MockDataLoader().loadQuizQuestions();
+    expect(bank.length, greaterThanOrEqualTo(40));
+    expect(bank.every((q) => q.label.isNotEmpty), isTrue);
+    expect(bank.where((q) => q.recyclable), hasLength(greaterThan(0)));
+    expect(bank.where((q) => !q.recyclable), hasLength(greaterThan(0)));
   });
 
   test('facts dan species termuat sebagai list', () async {

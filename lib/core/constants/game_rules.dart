@@ -87,4 +87,15 @@ abstract final class GameRules {
   // --- Nama hewan (spec.md §15 T-13) ---
   /// Batas panjang nama kustom companion dari layar Koleksi.
   static const int maxCompanionNameLength = 24;
+
+  // --- Pilah Cepat (spec.md §15 T-14) ---
+  /// Jumlah soal yang dimainkan harian, diambil dari bank
+  /// `assets/mock/quiz.json` yang diacak dengan seed tanggal.
+  static const int miniGameDeckSize = 10;
+
+  /// Batas waktu satu ronde Pilah Cepat, dalam detik.
+  static const int miniGameDurationSeconds = 30;
+
+  /// XP per jawaban benar saat klaim hasil.
+  static const int miniGameXpPerCorrect = 2;
 }

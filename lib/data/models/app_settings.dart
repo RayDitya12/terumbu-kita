@@ -22,6 +22,8 @@ class AppSettings {
     this.notificationsEnabled = true,
     this.effectQuality = EffectQuality.full,
     this.lastChestDate,
+    this.miniGameDate,
+    this.miniGameBestScore = 0,
   });
 
   factory AppSettings.fromJson(Map<String, dynamic> json) => AppSettings(
@@ -30,6 +32,8 @@ class AppSettings {
     notificationsEnabled: asBool(json, 'notificationsEnabled', fallback: true),
     effectQuality: EffectQuality.fromName(asString(json, 'effectQuality')),
     lastChestDate: asDate(json, 'lastChestDate'),
+    miniGameDate: asDate(json, 'miniGameDate'),
+    miniGameBestScore: asInt(json, 'miniGameBestScore'),
   );
 
   final bool demoMode;
@@ -42,12 +46,20 @@ class AppSettings {
   /// Hari terakhir Mystery Chest dibuka (spec.md §7.2: 1x/hari).
   final DateTime? lastChestDate;
 
+  /// Hari terakhir Pilah Cepat diselesaikan (spec.md §15 T-14: 1x/hari).
+  final DateTime? miniGameDate;
+
+  /// Skor terbaik pada [miniGameDate].
+  final int miniGameBestScore;
+
   AppSettings copyWith({
     bool? demoMode,
     int? simulatedDateOffsetDays,
     bool? notificationsEnabled,
     EffectQuality? effectQuality,
     DateTime? lastChestDate,
+    DateTime? miniGameDate,
+    int? miniGameBestScore,
   }) => AppSettings(
     demoMode: demoMode ?? this.demoMode,
     simulatedDateOffsetDays:
@@ -55,6 +67,8 @@ class AppSettings {
     notificationsEnabled: notificationsEnabled ?? this.notificationsEnabled,
     effectQuality: effectQuality ?? this.effectQuality,
     lastChestDate: lastChestDate ?? this.lastChestDate,
+    miniGameDate: miniGameDate ?? this.miniGameDate,
+    miniGameBestScore: miniGameBestScore ?? this.miniGameBestScore,
   );
 
   Map<String, dynamic> toJson() => {
@@ -63,5 +77,7 @@ class AppSettings {
     'notificationsEnabled': notificationsEnabled,
     'effectQuality': effectQuality.name,
     'lastChestDate': lastChestDate?.toIso8601String(),
+    'miniGameDate': miniGameDate?.toIso8601String(),
+    'miniGameBestScore': miniGameBestScore,
   };
 }

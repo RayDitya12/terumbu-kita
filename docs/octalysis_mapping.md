@@ -93,6 +93,12 @@ Status kolom: `belum` = belum ada kode, `sebagian` = ada tapi belum lengkap, `ja
 - **Satu resolver `companionDisplay(collection, id)`** dipakai semua layar yang menyebut companion: kartu Koleksi, header Profil ("Pendamping: …" di bawah gelar), roadmap streak (baris hari hewan), banner reward T-02 (label "Kamu mendapatkan X" dibangun dari koleksi pasca-grant), dan label nama yang mengapung di atas hewan berenang pada terumbu Home (`ReefVisualState.companionNames` + TextPainter per hewan, tanpa alokasi teks per frame). (CD4/CD2: satu identitas hewan, konsisten di mana pun ia muncul.)
 - **"Batalkan aksi" menarik nama kustom** bersama hewannya (`removeStreakReward` membersihkan `animalNames`), sehingga hadiah yang di-undo tidak meninggalkan nama yatim.
 
+## Revisi v0.3 Tahap 6 — Pilah Cepat harian + SFX (spec §15 T-14/T-15, 2026-12-04)
+- **Bank soal terpisah (T-14):** 44 item di `assets/mock/quiz.json` (`QuizQuestion` + `MockDataLoader.loadQuizQuestions`), dimuat lewat pola mock data yang sama dengan komunitas/voucher; bank kosong/korup fallback ke `fallbackQuizBank` tanpa crash. (CD3/CD7: variasi pengetahuan nyata, bukan 10 item berulang.)
+- **Acak seed harian (T-14):** `buildDailyDeck` mengambil 10 soal (`GameRules.miniGameDeckSize`) dengan seed tanggal `YYYYMMDD` — urutan sama sepanjang hari dan baru besoknya, lewat `Clock` sehingga Demo Mode tetap berfungsi. (CD7: kejutan yang bisa dinanti; CD6: "soal hari ini" hanya ada hari ini.)
+- **Sekali sehari (T-14):** hasil disimpan sebagai `AppSettings.miniGameDate` + `miniGameBestScore`; masuk kedua pada tanggal sama menampilkan layar "Sudah dimainkan hari ini" dengan hasil terbaik + tombol Kembali, tombol jawab tidak dirender sama sekali. (CD6: kelangkaan waktu tanpa menghukum — skor terbaik tetap terlihat.)
+- **SFX Pilah Cepat (T-15):** jawaban benar memutar `Sfx.action`, salah `Sfx.error`, ronde selesai `Sfx.levelUp` (kanal `terumbu_kita/sfx`). Ketiganya placeholder dari aset yang ada — swap ke aset final T-16 dilakukan di Tahap 7. (Umpan balik instan <1 detik, DoD §15.3 "terlihat dan terdengar".)
+
 ## Catatan
 - Black Hat (CD6–8) tidak boleh menghukum: pesan kehilangan bernada ajakan, streak freeze selalu tersedia maks 2.
 - Teks UI: `lib/core/constants/app_strings.dart`; angka game: `lib/core/constants/game_rules.dart`; angka dampak: `lib/core/constants/impact_constants.dart` (asumsi, perlu sumber).
