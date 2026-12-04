@@ -140,10 +140,22 @@ void main() {
       demoMode: true,
       simulatedDateOffsetDays: 7,
       notificationsEnabled: false,
+      miniGameDate: null,
+      miniGameBestScore: 0,
     );
     final restored = AppSettings.fromJson(settings.toJson());
     expect(restored.demoMode, isTrue);
     expect(restored.simulatedDateOffsetDays, 7);
     expect(restored.notificationsEnabled, isFalse);
+    expect(restored.miniGameDate, isNull);
+    expect(restored.miniGameBestScore, 0);
+
+    final played = AppSettings(
+      miniGameDate: DateTime(2026, 12, 4, 9, 30),
+      miniGameBestScore: 8,
+    );
+    final restoredPlayed = AppSettings.fromJson(played.toJson());
+    expect(restoredPlayed.miniGameDate, DateTime(2026, 12, 4, 9, 30));
+    expect(restoredPlayed.miniGameBestScore, 8);
   });
 }

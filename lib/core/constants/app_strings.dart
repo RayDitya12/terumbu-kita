@@ -2,6 +2,8 @@
 /// Bahasa Indonesia saja. Jangan hardcode teks di widget.
 library;
 
+import 'game_rules.dart';
+
 abstract final class AppStrings {
   // Identitas — "Terumbu Kita" adalah nama sementara (spec.md §13.1).
   static const appName = 'Terumbu Kita';
@@ -297,11 +299,19 @@ abstract final class AppStrings {
   static const miniGameOnce = 'Sekali Pakai';
   static const miniGameReuse = 'Bisa Dipakai Ulang';
   static const miniGameScore = 'Skor: ';
-  static String miniGameScoreText(int score) => '$miniGameScore$score/10';
+  static String miniGameScoreText(int score) =>
+      '$miniGameScore$score/${GameRules.miniGameDeckSize}';
   static String miniGameRewardNote(int xp) =>
       'Benar semua? $xp XP menanti. Mini-game ini simulasi ringan '
       'berbasis pengetahuan, bukan aksi nyata.';
   static const miniGameClaim = 'Ambil XP';
+
+  // T-14 (spec §15): sekali sehari, soal baru tiap hari.
+  static const miniGameLockedTitle = 'Sudah dimainkan hari ini';
+  static String miniGameLockedBody(int best) =>
+      'Kembali besok untuk soal baru. Hasil terbaikmu hari ini: '
+      '$best/${GameRules.miniGameDeckSize}.';
+  static const miniGameBack = 'Kembali';
 
   // Event musiman (spec.md §6.1, CD6).
   static const eventTitle = 'Event Musiman';

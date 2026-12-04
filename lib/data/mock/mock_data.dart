@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/services.dart' show rootBundle;
 
 import '../../core/utils/game_logic.dart';
+import '../models/json_utils.dart';
 
 /// Model ringan untuk data mock (spec.md §7.4) dan loader JSON aset.
 ///
@@ -153,6 +154,20 @@ class CoralSpecies implements SpeciesThreshold {
   final int minActions;
 }
 
+/// Soal mini-game Pilah Cepat dari bank mock terpisah (spec.md §15 T-14).
+/// [recyclable] = bisa dipakai ulang (true) atau sekali pakai (false).
+class QuizQuestion {
+  const QuizQuestion({required this.label, required this.recyclable});
+
+  factory QuizQuestion.fromJson(Map<String, dynamic> json) => QuizQuestion(
+    label: asString(json, 'label'),
+    recyclable: asBool(json, 'recyclable'),
+  );
+
+  final String label;
+  final bool recyclable;
+}
+
 typedef JsonReader = Future<String> Function(String path);
 
 class MockDataLoader {
@@ -178,6 +193,12 @@ class MockDataLoader {
   Future<List<CoralSpecies>> loadSpecies() async => parseList(
     (await _readMap('assets/mock/species.json'))['species'],
     CoralSpecies.fromJson,
+  );
+
+  /// Bank soal Pilah Cepat (spec.md §15 T-14): ≥ 40 item.
+  Future<List<QuizQuestion>> loadQuizQuestions() async => parseList(
+    (await _readMap('assets/mock/quiz.json'))['questions'],
+    QuizQuestion.fromJson,
   );
 
   Future<Map<String, dynamic>> _readMap(String path) async {

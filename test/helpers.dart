@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -33,7 +36,38 @@ Future<String> _fixtureReader(String path) async {
   if (path.endsWith('community.json')) return _fixtureCommunity;
   if (path.endsWith('rewards.json')) return _fixtureRewards;
   if (path.endsWith('species.json')) return _fixtureSpecies;
+  // Bank soal Pilah Cepat (spec §15 T-14) diuji memakai aset JSON asli.
+  // `rootBundle.loadString` di badan test kedua tidak pernah resolve di
+  // fake-async, jadi baca berkas langsung dari cwd proyek.
+  if (path.endsWith('quiz.json')) {
+    return File('assets/mock/quiz.json').readAsStringSync();
+  }
   return _fixtureFacts;
+}
+
+/// Bank soal Pilah Cepat dari aset JSON asli, dibaca sinkron (hindari
+/// `rootBundle` di badan test fake-async).
+List<QuizQuestion> quizBankFromAsset() => parseList(
+  (jsonDecode(File('assets/mock/quiz.json').readAsStringSync())
+      as Map<String, dynamic>)['questions'],
+  QuizQuestion.fromJson,
+);
+
+/// Panggilan kanal SFX yang diterima selama pump terakhir (T-15):
+/// tiap entri adalah nama aset yang diminta diputar.
+final List<String> sfxLog = [];
+
+void _installSfxRecorder() {
+  sfxLog.clear();
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+      .setMockMethodCallHandler(const MethodChannel('terumbu_kita/sfx'), (
+        call,
+      ) async {
+        if (call.method == 'play' && call.arguments is Map) {
+          sfxLog.add('${(call.arguments as Map)['name']}');
+        }
+        return true;
+      });
 }
 
 /// Hasil ulang bootstrap app dengan nilai awal tertentu.
@@ -49,11 +83,7 @@ Future<LocalStorageRepository> pumpTerumbuApp(
   SharedPreferences.setMockInitialValues({});
   // Kanal SFX nyata di Android selalu menjawab; tanpa mock ini, `await
   // SoundService().play(...)` menggantung selamanya di zona fake-async.
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-      .setMockMethodCallHandler(
-        const MethodChannel('terumbu_kita/sfx'),
-        (call) async => true,
-      );
+  _installSfxRecorder();
   final repository = await LocalStorageRepository.create();
   // ReefScene (Unit B) menganimasi terus; matikan animasi agar
   // pumpAndSettle tetap berhenti seperti sebelumnya.
