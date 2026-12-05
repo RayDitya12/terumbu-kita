@@ -7,6 +7,7 @@ import 'package:terumbu_kita/core/constants/game_rules.dart';
 import 'package:terumbu_kita/core/providers.dart';
 import 'package:terumbu_kita/core/utils/chest.dart';
 import 'package:terumbu_kita/core/utils/clock.dart';
+import 'package:terumbu_kita/core/utils/sound.dart';
 import 'package:terumbu_kita/data/models/action_log.dart';
 import 'package:terumbu_kita/data/models/app_settings.dart';
 import 'package:terumbu_kita/data/models/collection.dart';
@@ -80,6 +81,14 @@ void main() {
         expect(queue[1].label, 'Udang');
         expect(queue[1].route, '/collection');
         expect(queue[1].focusId, 'animal-udang');
+        // T-16: banner XP quest harian membawa jingle `quest` (satu kejadian
+        // satu suara, tidak ada chime terpisah di orkestrator); hadiah streak
+        // punya jingle sendiri; badge memakai chime pengumuman.
+        expect(queue.map((i) => i.sound).toList(), [
+          Sfx.quest,
+          Sfx.streak,
+          Sfx.notify,
+        ]);
         expect(
           c.read(rewardMarksProvider),
           containsAll(<String>['animal-udang', 'badge-penyelam_baru']),
@@ -202,11 +211,15 @@ void main() {
       expect(find.byKey(const Key('reward-banner')), findsOneWidget);
       expect(find.text(AppStrings.rewardBannerTitle), findsOneWidget);
       expect(find.text('Udang'), findsOneWidget);
+      // T-16: banner yang tampil langsung bersuara (DoD "terlihat dan
+      // terdengar") — aksi → jingle streak untuk hadiah hewan.
+      expect(sfxLog, containsAllInOrder(['action', 'streak']));
 
       // Silang kiri menutup tanpa pindah: masih di layar Catat Aksi.
       await tester.tap(find.byKey(const Key('reward-banner-close')));
       await tester.pumpAndSettle();
       // Item berikutnya (badge) naik; tutup lagi untuk memastikan bersih.
+      expect(sfxLog.last, SoundService.assetName(Sfx.notify));
       await tester.tap(find.byKey(const Key('reward-banner-close')));
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('reward-banner')), findsNothing);

@@ -1,0 +1,14 @@
+{
+  "name": "terumbu-kita-sfx-tool",
+  "private": true,
+  "type": "module",
+  "description": "Alat render offline SFX (spec.md §15 T-16): patch @web-kits/audio menjadi WAV di assets/sounds/. Tidak dipakai aplikasi saat runtime.",
+  "scripts": {
+    "render": "node render.mjs"
+  },
+  "dependencies": {
+    "@web-kits/audio": "0.2.0",
+    "ajv": "^8.17.1",
+    "node-web-audio-api": "^2.3.0"
+  }
+}

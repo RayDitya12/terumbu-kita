@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:terumbu_kita/core/constants/app_strings.dart';
 import 'package:terumbu_kita/core/constants/game_rules.dart';
+import 'package:terumbu_kita/core/utils/sound.dart';
 import 'package:terumbu_kita/data/models/action_log.dart';
 import 'package:terumbu_kita/data/models/progress.dart';
 import 'package:terumbu_kita/data/models/user_profile.dart';
@@ -43,6 +44,9 @@ void main() {
     await tester.pump();
     await tester.tap(find.text(AppStrings.logActionSubmit));
     await tester.pumpAndSettle();
+
+    // T-16 (spec §15): aksi tercatat selalu berbunyi.
+    expect(sfxLog, contains(SoundService.assetName(Sfx.action)));
 
     // Win-State #2: XP, dampak, streak, badge Penyelam Baru.
     final sheet = find.byType(BottomSheet);
@@ -195,6 +199,39 @@ void main() {
     expect(borderWidth('no_straw'), 1);
   });
 
+  // T-16 (spec §15.2 tahap 7): setiap kejadian punya suara sendiri.
+  testWidgets('SFX kejadian: action lalu levelup lalu quest', (tester) async {
+    await pumpTerumbuApp(
+      tester,
+      profile: rani(),
+      // 45 XP: satu aksi (10 XP) melewati ambang level 2 (50 XP).
+      progress: Progress(
+        totalActions: 1,
+        xp: 45,
+        streak: 1,
+        lastActionDate: DateTime.now(),
+      ),
+      // Satu aksi hari ini; aksi kedua menyelesaikan quest harian (2 aksi).
+      actionLogs: [seed('tote', DateTime.now(), 0)],
+    );
+
+    await tester.tap(find.text(AppStrings.homeLogAction));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('action-tumbler')));
+    await tester.pump();
+    await tester.tap(find.text(AppStrings.logActionSubmit));
+    await tester.pumpAndSettle();
+
+    expect(
+      sfxLog,
+      containsAllInOrder([
+        SoundService.assetName(Sfx.action),
+        SoundService.assetName(Sfx.levelUp),
+        SoundService.assetName(Sfx.quest),
+      ]),
+    );
+  });
+
   testWidgets('Hari Sempurna: jenis ke-6 memberi bonus +10 XP', (tester) async {
     final now = DateTime.now();
     final five = [
@@ -252,6 +289,8 @@ void main() {
     await tester.tap(find.byKey(const Key('cancel-last-action')));
     await tester.pumpAndSettle();
     expect(find.text(AppStrings.logActionCancelDone), findsOneWidget);
+    // T-16: membatalkan aksi = kejadian "salah" → SFX error.
+    expect(sfxLog.last, SoundService.assetName(Sfx.error));
 
     final progress = await repository.loadProgress();
     expect(progress.totalActions, 0);

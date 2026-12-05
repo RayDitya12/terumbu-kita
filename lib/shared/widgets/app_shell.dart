@@ -2,9 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/constants/app_strings.dart';
-import '../../core/utils/sound.dart';
 
 /// Kerangka bottom navigation 5 tab (spec.md §6.3).
+///
+/// Sengaja tanpa SFX: pindah tab bukan hadiah (T-16, spec.md §15).
 class AppShell extends StatelessWidget {
   const AppShell({super.key, required this.navigationShell});
 
@@ -17,7 +18,6 @@ class AppShell extends StatelessWidget {
       bottomNavigationBar: NavigationBar(
         selectedIndex: navigationShell.currentIndex,
         onDestinationSelected: (index) {
-          const SoundService().play(Sfx.tap);
           navigationShell.goBranch(
             index,
             initialLocation: index == navigationShell.currentIndex,

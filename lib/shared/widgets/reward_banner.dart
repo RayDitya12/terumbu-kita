@@ -29,6 +29,11 @@ class RewardBannerItem {
   final String id;
   final String label;
   final IconData icon;
+
+  /// Suara pengumuman hadiah. Hadiah yang tidak punya SFX kejadian sendiri
+  /// (hewan/aksesoris streak, badge, freeze) berbunyi dari banner ini; hadiah
+  /// yang event-nya sudah bersuara memakai jingle kejadian itu — XP quest
+  /// harian `quest` — supaya satu kejadian tetap satu suara (T-16, §15).
   final Sfx sound;
 
   /// Halaman yang dibuka panah kanan; null = banner tanpa navigasi.
@@ -83,7 +88,7 @@ abstract final class RewardBannerItems {
         id: key,
         label: accessoryLabel(key),
         icon: base ? Icons.auto_awesome : Icons.palette,
-        sound: Sfx.streak,
+        sound: Sfx.notify,
         route: '/collection',
         focusId: basePart(key),
         markerIds: [key],
@@ -95,7 +100,7 @@ abstract final class RewardBannerItems {
       AppStrings.badgeNames[badgeId] ?? badgeId,
     ),
     icon: Icons.workspace_premium,
-    sound: Sfx.levelUp,
+    sound: Sfx.notify,
     route: '/collection',
     focusId: 'badge-$badgeId',
     markerIds: ['badge-$badgeId'],
@@ -105,18 +110,21 @@ abstract final class RewardBannerItems {
     id: 'freeze',
     label: AppStrings.rewardBannerFreeze,
     icon: Icons.ac_unit,
-    sound: Sfx.streak,
+    sound: Sfx.notify,
     route: '/home',
   );
 
-  static RewardBannerItem xp(int amount, {required String route}) =>
-      RewardBannerItem(
-        id: 'xp-$amount-$route',
-        label: AppStrings.rewardBannerXp(amount),
-        icon: Icons.star,
-        sound: Sfx.levelUp,
-        route: route,
-      );
+  static RewardBannerItem xp(
+    int amount, {
+    required String route,
+    Sfx sound = Sfx.notify,
+  }) => RewardBannerItem(
+    id: 'xp-$amount-$route',
+    label: AppStrings.rewardBannerXp(amount),
+    icon: Icons.star,
+    sound: sound,
+    route: route,
+  );
 }
 
 /// Antrean banner FIFO: satu item tampil pada satu waktu; tanpa auto-hide —

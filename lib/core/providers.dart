@@ -635,8 +635,15 @@ class GameOrchestrator {
         .refreshDailyQuest(today);
     if (completed != null) {
       await _ref.read(progressProvider.notifier).addBonusXp(completed.rewardXp);
-      await const SoundService().play(Sfx.quest);
-      _show([RewardBannerItems.xp(completed.rewardXp, route: '/quest')]);
+      // T-16 (spec §15): quest harian bersuara lewat banner-nya sendiri
+      // (jingle `quest`), bukan chime terpisah, agar satu kejadian satu suara.
+      _show([
+        RewardBannerItems.xp(
+          completed.rewardXp,
+          route: '/quest',
+          sound: Sfx.quest,
+        ),
+      ]);
     }
   }
 

@@ -1,19 +1,14 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:terumbu_kita/core/constants/app_strings.dart';
 import 'package:terumbu_kita/core/utils/chest.dart';
 import 'package:terumbu_kita/features/quests/presentation/chest_reveal_dialog.dart';
 
+import '../helpers.dart';
+
 void main() {
-  Future<void> openRevealed(WidgetTester tester, ChestReward reward) async {
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(
-          const MethodChannel('terumbu_kita/sfx'),
-          (call) async => true,
-        );
-    tester.platformDispatcher.accessibilityFeaturesTestValue =
-        const FakeAccessibilityFeatures(disableAnimations: true);
+  Future<void> mountDialog(WidgetTester tester, ChestReward reward) async {
+    installSfxRecorder();
     await tester.pumpWidget(
       MaterialApp(
         home: Builder(
@@ -30,6 +25,13 @@ void main() {
         ),
       ),
     );
+    await tester.pump();
+  }
+
+  Future<void> openRevealed(WidgetTester tester, ChestReward reward) async {
+    tester.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(disableAnimations: true);
+    await mountDialog(tester, reward);
     await tester.pumpAndSettle();
     // Klik pertama pada chest memulai reveal (T-08); dengan
     // disableAnimations reveal langsung ke frame akhir.
@@ -89,5 +91,52 @@ void main() {
       tester.widget<Icon>(find.byIcon(Icons.palette)).color,
       const Color(0xFF63E6A6),
     );
+  });
+
+  // T-16 (spec §15): SFX buka main saat klik pertama, denting hadiah tepat
+  // saat letupan (45% dari animasi 3000 ms), bukan setelah jam dinding berlalu.
+  testWidgets('SFX chest: buka saat klik pertama, denting saat letupan', (
+    tester,
+  ) async {
+    tester.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures();
+    await mountDialog(tester, const ChestReward(ChestRewardType.xp, 10));
+
+    await tester.tap(find.byKey(const Key('chest-reveal-box')));
+    await tester.pump();
+    expect(sfxLog, ['chest_open']);
+
+    await tester.pump(const Duration(milliseconds: 1000));
+    expect(sfxLog, ['chest_open'], reason: 'letupan belum terjadi');
+
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(sfxLog, ['chest_open', 'chest_reward']);
+
+    await tester.pump(const Duration(milliseconds: 1600));
+    expect(sfxLog, [
+      'chest_open',
+      'chest_reward',
+    ], reason: 'denting hanya sekali');
+  });
+
+  testWidgets('SFX chest: kliklewati langsung memicu denting sekali', (
+    tester,
+  ) async {
+    tester.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures();
+    await mountDialog(tester, const ChestReward(ChestRewardType.freeze, 1));
+
+    await tester.tap(find.byKey(const Key('chest-reveal-box')));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(sfxLog, ['chest_open']);
+
+    // Klik kedua melewati animasi: nilai controller langsung 1 sehingga
+    // letupan — dan dentingnya — terjadi pada detik itu juga.
+    await tester.tap(find.byKey(const Key('chest-reveal-box')));
+    await tester.pump();
+    expect(sfxLog, ['chest_open', 'chest_reward']);
+
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(sfxLog, ['chest_open', 'chest_reward']);
   });
 }
