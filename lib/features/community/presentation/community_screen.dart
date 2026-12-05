@@ -33,6 +33,7 @@ class CommunityScreen extends ConsumerWidget {
         data: (data) {
           final rows = _leaderboardRows(
             data.leaderboard,
+            data: data,
             nickname: profile?.nickname,
             // XP kumulatif, bukan sisa XP di level sekarang — angka
             // dalam-level membuat pengguna level tinggi selalu terbawah.
@@ -75,6 +76,11 @@ class CommunityScreen extends ConsumerWidget {
               for (var i = 0; i < rows.length; i++)
                 ListTile(
                   tileColor: rows[i].isYou ? AppColors.seaTint : null,
+                  // T-17 (spec §15): baris teman dapat diketuk membuka
+                  // halaman kunjungan; baris "kamu" tidak — itu tabmu sendiri.
+                  onTap: rows[i].visitId == null
+                      ? null
+                      : () => context.push('/visit/${rows[i].visitId}'),
                   leading: _RankAvatar(rank: i + 1, entry: rows[i].entry),
                   title: Text(rows[i].entry.name),
                   subtitle: rows[i].isYou
@@ -86,21 +92,18 @@ class CommunityScreen extends ConsumerWidget {
                           ),
                         )
                       : null,
-                  trailing: Text('${rows[i].entry.xp} XP'),
+                  trailing: _VisitTrailing(
+                    label: '${rows[i].entry.xp} XP',
+                    tappable: rows[i].visitId != null,
+                    hint: AppStrings.visitOpenLabel + rows[i].entry.name,
+                  ),
                 ),
               const SizedBox(height: 12),
               _SectionTitle(AppStrings.communityTeams),
+              // T-17: tiap anggota yang datanya ada di mock dapat diketuk;
+              // tim tanpa profil mock tetap tampil utuh.
               for (final team in data.teams)
-                Card(
-                  child: ListTile(
-                    leading: const Icon(Icons.groups),
-                    title: Text(team.name),
-                    subtitle: Text(
-                      '${team.memberCount} anggota · '
-                      '${team.weeklyContribution} aksi minggu ini',
-                    ),
-                  ),
-                ),
+                _TeamCard(team: team, members: _teamMembers(data, team)),
               const SizedBox(height: 12),
               _SectionTitle(AppStrings.communityChallenges),
               Card(
@@ -185,19 +188,29 @@ class _RankAvatar extends StatelessWidget {
 
 /// Satu baris leaderboard: entri mock atau baris pengguna ("kamu", R-01).
 class _LeaderboardRow {
-  const _LeaderboardRow(this.entry, {this.isYou = false});
+  const _LeaderboardRow(this.entry, {this.isYou = false, this.visitId});
 
   final LeaderboardEntry entry;
   final bool isYou;
+
+  /// Id profil mock yang bisa dikunjungi; null bila barisnya hanya teks.
+  final String? visitId;
 }
 
 List<_LeaderboardRow> _leaderboardRows(
   List<LeaderboardEntry> mocks, {
   required String? nickname,
   required int userXp,
+  required CommunityData data,
 }) {
   final rows = [
-    for (final entry in mocks) _LeaderboardRow(entry),
+    for (final entry in mocks)
+      _LeaderboardRow(
+        entry,
+        // T-17: hanya baris yang profil mock-nya benar-benar ada yang bisa
+        // dibuka, supaya mengetuk tidak berakhir pada layar kosong.
+        visitId: data.profileById(entry.profileId)?.id,
+      ),
     if (nickname != null && nickname.isNotEmpty)
       _LeaderboardRow(
         LeaderboardEntry(name: nickname, xp: userXp, avatarId: 0),
@@ -211,6 +224,115 @@ List<_LeaderboardRow> _leaderboardRows(
     return (a.isYou ? 1 : 0).compareTo(b.isYou ? 1 : 0);
   });
   return rows;
+}
+
+/// Anggota tim yang datanya tersedia, urut seperti di berkas mock.
+List<VisitProfile> _teamMembers(CommunityData data, TeamInfo team) {
+  final members = <VisitProfile>[];
+  for (final id in team.memberIds) {
+    final profile = data.profileById(id);
+    if (profile != null) members.add(profile);
+  }
+  return members;
+}
+
+/// Kartu satu tim: ringkasan di atas, daftar anggota yang bisa dikunjungi
+/// di bawah (spec.md §15 T-17).
+class _TeamCard extends StatelessWidget {
+  const _TeamCard({required this.team, required this.members});
+
+  final TeamInfo team;
+  final List<VisitProfile> members;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Card(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          ListTile(
+            leading: const Icon(Icons.groups),
+            title: Text(team.name),
+            subtitle: Text(
+              '${team.memberCount} anggota · '
+              '${team.weeklyContribution} aksi minggu ini',
+            ),
+          ),
+          if (members.isNotEmpty) ...[
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
+              child: Text(
+                AppStrings.communityMembersLabel,
+                style: theme.textTheme.labelMedium?.copyWith(
+                  color: AppColors.inkSoft,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ),
+            for (final member in members)
+              ListTile(
+                key: ValueKey('team-member-${member.id}'),
+                dense: true,
+                onTap: () => context.push('/visit/${member.id}'),
+                leading: CircleAvatar(
+                  radius: 14,
+                  backgroundColor:
+                      AppColors.avatarPalette[member.name.hashCode.abs() %
+                          AppColors.avatarPalette.length],
+                  child: Text(
+                    member.name.isEmpty ? '?' : member.name.characters.first,
+                    style: const TextStyle(fontSize: 12, color: AppColors.foam),
+                  ),
+                ),
+                title: Text(member.name, style: theme.textTheme.bodyMedium),
+                subtitle: Text(
+                  '${AppStrings.homeLevel} ${levelFromTotalXp(member.xp)}',
+                ),
+                trailing: Tooltip(
+                  message: AppStrings.visitOpenLabel + member.name,
+                  child: const Icon(
+                    Icons.chevron_right,
+                    size: 20,
+                    color: AppColors.inkSoft,
+                  ),
+                ),
+              ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// Angka XP di ujung baris, diikuti tanda panah bila barisnya bisa diketuk.
+class _VisitTrailing extends StatelessWidget {
+  const _VisitTrailing({
+    required this.label,
+    required this.tappable,
+    required this.hint,
+  });
+
+  final String label;
+  final bool tappable;
+  final String hint;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Text(label),
+      if (tappable)
+        Tooltip(
+          message: hint,
+          child: const Icon(
+            Icons.chevron_right,
+            size: 20,
+            color: AppColors.inkSoft,
+          ),
+        ),
+    ],
+  );
 }
 
 class _SectionTitle extends StatelessWidget {

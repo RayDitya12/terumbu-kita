@@ -150,6 +150,20 @@ int totalXp(Progress progress) {
   return total;
 }
 
+/// Level untuk sejumlah [xp] XP kumulatif, memakai ambang yang sama dengan
+/// [applyXp]. Dipakai layar kunjungan (spec.md §15 T-17) supaya level orang
+/// mock dihitung dari XP mock-nya, bukan angka karangan terpisah.
+/// CD2: satu aturan pencapaian untuk semua orang yang tampil di aplikasi.
+int levelFromTotalXp(int xp) {
+  var remaining = xp;
+  var level = 1;
+  while (remaining >= GameRules.xpNeededForLevel(level)) {
+    remaining -= GameRules.xpNeededForLevel(level);
+    level += 1;
+  }
+  return level;
+}
+
 /// Daily Quest statis untuk hari [day] (spec.md §15 T-07): syarat buka
 /// chest seragam tiap hari — "catat minimal 2 aksi hari ini". Varian
 /// rotasi "coba 2 jenis baru" dihapus karena ada hari yang mustahil.

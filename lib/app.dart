@@ -9,6 +9,7 @@ import 'core/theme/app_theme.dart';
 import 'features/actions/presentation/log_action_screen.dart';
 import 'features/collection/presentation/collection_screen.dart';
 import 'features/community/presentation/community_screen.dart';
+import 'features/community/presentation/visit_profile_screen.dart';
 import 'features/home/presentation/home_screen.dart';
 import 'features/impact/presentation/impact_screen.dart';
 import 'features/minigame/presentation/mini_game_screen.dart';
@@ -66,6 +67,14 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/collection', builder: (_, _) => const CollectionScreen()),
       GoRoute(path: '/minigame', builder: (_, _) => const MiniGameScreen()),
       GoRoute(path: '/octalysis', builder: (_, _) => const OctalysisScreen()),
+      // Kunjungan profil orang lain (spec.md §15 T-17): id profil mock
+      // diambil dari jalur agar deep link dan tombol kembali tetap bekerja.
+      GoRoute(
+        path: '/visit/:profileId',
+        builder: (context, state) => VisitProfileScreen(
+          profileId: state.pathParameters['profileId'] ?? '',
+        ),
+      ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) =>
             AppShell(navigationShell: navigationShell),

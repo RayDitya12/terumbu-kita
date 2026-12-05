@@ -30,7 +30,7 @@ void main() {
     // 1284500 g → 1284,5 kg (format Indonesia).
     expect(find.text('1284,5 kg'), findsOneWidget);
     expect(find.text('Dina'), findsOneWidget);
-    expect(find.textContaining('5 anggota'), findsOneWidget);
+    expect(find.textContaining('1 anggota'), findsOneWidget);
     await tester.dragUntilVisible(
       find.text(AppStrings.communityRewardsLink),
       find.byType(ListView),

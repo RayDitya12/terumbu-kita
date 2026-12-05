@@ -17,11 +17,23 @@ import 'package:terumbu_kita/data/mock/mock_data.dart';
 import 'package:terumbu_kita/data/repositories/local_storage_repository.dart';
 
 /// Fixture JSON untuk tes layar berbasis data mock (spec.md §7.4).
+///
+/// `profiles` + `profileId` + `memberIds` adalah data kunjungan T-17 (spec
+/// §15): "Dina" bisa dibuka, "Oki" sengaja tanpa profil untuk menguji baris
+/// yang tetap tidak dapat diketuk.
 const _fixtureCommunity =
-    '{"campus":"Univ","leaderboard":[{"name":"Dina","xp":120,"avatarId":1}],'
-    '"teams":[{"id":"t1","name":"Tim Karang","memberCount":5,'
-    '"weeklyContribution":12}],"nationalCounterGrams":1284500,'
-    '"joinHint":"34 teman bergabung"}';
+    '{"campus":"Univ",'
+    '"leaderboard":[{"name":"Dina","xp":120,"avatarId":1,"profileId":"dina"},'
+    '{"name":"Oki","xp":90,"avatarId":2}],'
+    '"profiles":[{"id":"dina","name":"Dina","xp":120,"totalActions":20,'
+    '"reefHealth":100,"badges":["streak_7","penyelam_baru"],'
+    '"companions":[{"animalId":"udang","name":"Kiki",'
+    '"equipped":["udang:0:kuning","udang:1:biru"]}]},'
+    '{"id":"eka","name":"Eka","xp":60,"totalActions":25,"reefHealth":50,'
+    '"badges":[],"companions":[]}],'
+    '"teams":[{"id":"t1","name":"Tim Karang","memberCount":1,'
+    '"weeklyContribution":12,"memberIds":["eka"]}],'
+    '"nationalCounterGrams":1284500,"joinHint":"34 teman bergabung"}';
 const _fixtureRewards =
     '{"vouchers":[{"id":"v1","title":"Diskon 20%","partner":"Kafe Barokah",'
     '"condition":"Bawa tumbler","quotaTotal":50,"quotaLeft":12}],'
