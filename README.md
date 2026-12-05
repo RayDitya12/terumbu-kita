@@ -26,10 +26,17 @@ dan aturan dirancang di [spec.md](spec.md); proses kerjanya di [agent.md](agent.
   "health" terumbu turun (bleaching) sebagai umpan balik.
 - **Aksi & hadiah instan** — 6 jenis aksi bebas plastik, XP, streak harian,
   konversi ke gram plastik yang dihindari, dan kartu dampak (fl_chart).
+  Setiap hadiah memunculkan banner global yang bisa diketuk ke halamannya.
+- **Streak dengan jadwal hadiah pasti** — roadmap 30 hari (Udang → Ikan Nemo
+  → Blue Tang → 9 base aksesoris) dibuka dari ikon api di Home.
 - **Misi harian, target mingguan, mystery chest, dan event musiman**
   (simulasi prototipe) sesuai rotasi quest di spec.
-- **Komunitas & koleksi** — papan komunitas simulasi, koleksi spesies karang,
-  hadiah, dan mini-game.
+- **Komunitas & koleksi** — papan komunitas simulasi dengan halaman kunjungan
+  terumbu mock, koleksi spesies karang, hewan pendamping yang bisa diganti
+  namanya, warna aksesoris, dan badge pilihan yang tampil di header Profil.
+- **Mini-game Pilah Cepat** — 44 soal acak harian, satu kali main per hari.
+- **Sound design** — 8 efek suara hasil render offline audio patch
+  `@web-kits/audio` (WAV di `assets/sounds/`, tanpa dependency baru).
 - **Pengaturan kualitas grafis** (Penuh / Hemat / Minimal) — lihat di bawah.
 - **Demo Mode** di Profil untuk presentasi: geser waktu ±1/±7 hari dan isi
   data contoh 2 minggu, plus reset semua data.
