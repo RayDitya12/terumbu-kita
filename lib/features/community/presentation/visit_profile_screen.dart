@@ -72,58 +72,6 @@ class _VisitBody extends StatelessWidget {
         16,
       ),
       children: [
-        ClipRRect(
-          key: const ValueKey('visit-reef'),
-          borderRadius: BorderRadius.circular(18),
-          child: SizedBox(
-            height: 210,
-            child: DecoratedBox(
-              decoration: const BoxDecoration(gradient: reefBackgroundGradient),
-              child: Stack(
-                children: [
-                  Positioned.fill(
-                    child: MockReefScene(
-                      companions: [
-                        for (final c in profile.companions) c.animalId,
-                      ],
-                      companionNames: profile.companionNames,
-                      accessories: profile.equippedKeys,
-                      totalActions: profile.totalActions,
-                      reefHealth: profile.reefHealth,
-                      quality: quality,
-                    ),
-                  ),
-                  Positioned(
-                    left: 10,
-                    bottom: 10,
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        color: Colors.black.withValues(alpha: 0.32),
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 5,
-                        ),
-                        child: Text(
-                          '${AppStrings.visitReefLabel}: '
-                          '${AppStrings.reefStageNames[stage.name]}',
-                          style: const TextStyle(
-                            color: AppColors.foam,
-                            fontSize: 12,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-        const SizedBox(height: 12),
         Card(
           child: Padding(
             padding: const EdgeInsets.all(16),
@@ -203,6 +151,58 @@ class _VisitBody extends StatelessWidget {
                     ],
                   ),
               ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 12),
+        ClipRRect(
+          key: const ValueKey('visit-reef'),
+          borderRadius: BorderRadius.circular(18),
+          child: SizedBox(
+            height: 210,
+            child: DecoratedBox(
+              decoration: const BoxDecoration(gradient: reefBackgroundGradient),
+              child: Stack(
+                children: [
+                  Positioned.fill(
+                    child: MockReefScene(
+                      companions: [
+                        for (final c in profile.companions) c.animalId,
+                      ],
+                      companionNames: profile.companionNames,
+                      accessories: profile.equippedKeys,
+                      totalActions: profile.totalActions,
+                      reefHealth: profile.reefHealth,
+                      quality: quality,
+                    ),
+                  ),
+                  Positioned(
+                    left: 10,
+                    bottom: 10,
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: Colors.black.withValues(alpha: 0.32),
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 5,
+                        ),
+                        child: Text(
+                          '${AppStrings.visitReefLabel}: '
+                          '${AppStrings.reefStageNames[stage.name]}',
+                          style: const TextStyle(
+                            color: AppColors.foam,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ),

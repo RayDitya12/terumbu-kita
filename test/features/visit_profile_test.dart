@@ -85,6 +85,20 @@ void main() {
     expect(scene.reefHealth, 100);
   });
 
+  testWidgets('kartu profil dibaca sebelum terumbu', (tester) async {
+    await openCommunity(tester);
+
+    await tester.tap(find.text('Dina'));
+    await tester.pumpAndSettle();
+
+    // Urutan halaman: identitas orangnya di atas, akuariumnya di bawah.
+    final name = tester.getRect(
+      inVisit(find.byKey(const ValueKey('visit-name'))),
+    );
+    final reef = tester.getRect(find.byKey(const ValueKey('visit-reef')));
+    expect(name.bottom, lessThanOrEqualTo(reef.top));
+  });
+
   testWidgets('anggota tim dapat diketuk dan keadaan kosong ikut tampil', (
     tester,
   ) async {
